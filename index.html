@@ -1,0 +1,3337 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>实验室质量管理系统</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    :root {
+      --primary: #1a73e8;
+      --primary-dark: #1557b0;
+      --success: #34a853;
+      --warning: #fbbc04;
+      --danger: #ea4335;
+      --bg: #f0f4f8;
+      --card: #ffffff;
+      --border: #e0e7ef;
+      --text: #1e293b;
+      --text-muted: #64748b;
+      --sidebar-w: 220px;
+    }
+    body { font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; display: flex; }
+
+    /* Sidebar */
+    .sidebar {
+      width: var(--sidebar-w); background: #1e293b; position: fixed; top: 0; left: 0; height: 100vh;
+      display: flex; flex-direction: column; z-index: 100; box-shadow: 2px 0 8px rgba(0,0,0,.15);
+    }
+    .sidebar-logo {
+      padding: 24px 20px 18px; border-bottom: 1px solid rgba(255,255,255,.08);
+    }
+    .sidebar-logo h1 { color: #fff; font-size: 15px; font-weight: 700; line-height: 1.4; }
+    .sidebar-logo p { color: rgba(255,255,255,.4); font-size: 11px; margin-top: 4px; }
+    .sidebar-menu { flex: 1; padding: 16px 0; }
+    .menu-section { padding: 8px 20px 4px; font-size: 10px; color: rgba(255,255,255,.3); letter-spacing: 1px; text-transform: uppercase; }
+    .menu-item {
+      display: flex; align-items: center; gap: 10px; padding: 10px 20px;
+      color: rgba(255,255,255,.65); cursor: pointer; transition: all .2s; font-size: 13.5px;
+      border-left: 3px solid transparent;
+    }
+    .menu-item:hover { background: rgba(255,255,255,.06); color: #fff; }
+    .menu-item.active { background: rgba(26,115,232,.2); color: #fff; border-left-color: var(--primary); }
+    .menu-item .icon { width: 18px; text-align: center; font-size: 16px; }
+    .sidebar-footer { padding: 16px 20px; border-top: 1px solid rgba(255,255,255,.08); }
+    .sidebar-footer p { color: rgba(255,255,255,.3); font-size: 11px; }
+
+    /* Main */
+    .main { margin-left: var(--sidebar-w); flex: 1; display: flex; flex-direction: column; min-height: 100vh; }
+    .topbar {
+      background: #fff; border-bottom: 1px solid var(--border); padding: 0 28px;
+      height: 60px; display: flex; align-items: center; justify-content: space-between;
+      position: sticky; top: 0; z-index: 90; box-shadow: 0 1px 4px rgba(0,0,0,.05);
+    }
+    .topbar-title { font-size: 17px; font-weight: 600; color: var(--text); }
+    .topbar-actions { display: flex; gap: 10px; align-items: center; }
+    .badge { background: var(--primary); color: #fff; font-size: 11px; padding: 2px 8px; border-radius: 20px; }
+
+    /* Content */
+    .content { padding: 24px 28px; flex: 1; }
+    .page { display: none; }
+    .page.active { display: block; }
+
+    /* Stats */
+    .stats-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 16px; margin-bottom: 24px; }
+    .stat-card {
+      background: #fff; border-radius: 12px; padding: 20px; display: flex; align-items: center; gap: 16px;
+      box-shadow: 0 1px 3px rgba(0,0,0,.05); border: 1px solid var(--border);
+    }
+    .stat-icon { width: 48px; height: 48px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 22px; }
+    .stat-icon.blue { background: #dbeafe; }
+    .stat-icon.green { background: #dcfce7; }
+    .stat-icon.yellow { background: #fef9c3; }
+    .stat-icon.red { background: #fee2e2; }
+    .stat-num { font-size: 26px; font-weight: 700; color: var(--text); }
+    .stat-label { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+    /* Card */
+    .card {
+      background: #fff; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,.05);
+      border: 1px solid var(--border); margin-bottom: 20px;
+    }
+    .card-header {
+      padding: 16px 20px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .card-title { font-size: 15px; font-weight: 600; color: var(--text); display: flex; align-items: center; gap: 8px; }
+    .card-body { padding: 20px; }
+
+    /* Form */
+    .form-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .form-grid-2 { grid-template-columns: repeat(2, 1fr); }
+    .form-grid-4 { grid-template-columns: repeat(4, 1fr); }
+    .form-group { display: flex; flex-direction: column; gap: 6px; }
+    .form-group.span-2 { grid-column: span 2; }
+    .form-group.span-3 { grid-column: span 3; }
+    .form-group.span-4 { grid-column: span 4; }
+    .form-section { font-size: 14px; font-weight: 600; color: var(--primary); margin: 16px 0 8px; padding: 8px 0 6px; border-bottom: 2px solid #dbeafe; grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; }
+    .form-section .sec-icon { font-size: 16px; }
+    .stat-icon.purple { background: #ede9fe; }
+    label { font-size: 13px; font-weight: 500; color: var(--text-muted); }
+    label .required { color: var(--danger); margin-left: 2px; }
+    input, select, textarea {
+      border: 1.5px solid #e2e8f0; border-radius: 8px; padding: 9px 12px;
+      font-size: 13.5px; color: var(--text); background: #fff; transition: border .2s;
+      font-family: inherit; width: 100%;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(26,115,232,.1);
+    }
+    textarea { resize: vertical; min-height: 72px; }
+    .form-actions { display: flex; gap: 10px; justify-content: flex-end; padding-top: 4px; }
+
+    /* Buttons */
+    .btn {
+      padding: 8px 18px; border-radius: 8px; border: none; cursor: pointer;
+      font-size: 13.5px; font-weight: 500; display: inline-flex; align-items: center;
+      gap: 6px; transition: all .2s; font-family: inherit;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-success:hover { background: #2d9248; }
+    .btn-outline { background: transparent; color: var(--primary); border: 1.5px solid var(--primary); }
+    .btn-outline:hover { background: var(--primary); color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-danger:hover { background: #c62828; }
+    .btn-info { background: #0097a7; color: #fff; }
+    .btn-info:hover { background: #00838f; }
+    .btn-info:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-sm { padding: 5px 12px; font-size: 12px; border-radius: 6px; }
+    .btn-ghost { background: transparent; color: var(--text-muted); border: 1.5px solid var(--border); }
+    .btn-ghost:hover { background: var(--bg); color: var(--text); }
+
+    /* Search bar */
+    .search-bar { display: flex; gap: 10px; align-items: center; flex: 1; }
+    .search-wrap { position: relative; flex: 1; max-width: 340px; }
+    .search-wrap input { padding-left: 36px; }
+    .search-wrap .search-icon { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--text-muted); }
+
+    /* Table */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    thead th {
+      background: #f8fafc; font-weight: 600; color: var(--text-muted);
+      padding: 10px 14px; text-align: left; border-bottom: 1.5px solid var(--border); white-space: nowrap;
+    }
+    tbody tr { border-bottom: 1px solid #f1f5f9; transition: background .15s; }
+    tbody tr:hover { background: #f8fafc; }
+    tbody td { padding: 11px 14px; color: var(--text); vertical-align: middle; }
+    .td-actions { display: flex; gap: 6px; }
+
+    /* Status badges */
+    .status-badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 3px 10px; border-radius: 20px; font-size: 12px; font-weight: 500;
+    }
+    .status-pass { background: #dcfce7; color: #166534; }
+    .status-fail { background: #fee2e2; color: #991b1b; }
+    .status-pending { background: #fef9c3; color: #854d0e; }
+    .status-review { background: #dbeafe; color: #1e40af; }
+
+    /* Modal */
+    .modal-overlay {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,.45);
+      z-index: 999; align-items: center; justify-content: center;
+    }
+    .modal-overlay.active { display: flex; }
+    .modal {
+      background: #fff; border-radius: 16px; width: 900px; max-width: 95vw; max-height: 90vh;
+      overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,.2);
+    }
+    .modal-header {
+      padding: 20px 24px 16px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .modal-title { font-size: 16px; font-weight: 700; }
+    .modal-close { cursor: pointer; font-size: 20px; color: var(--text-muted); background: none; border: none; }
+    .modal-body { padding: 20px 24px 24px; }
+
+    /* Toast */
+    .toast-container { position: fixed; top: 80px; right: 24px; z-index: 9999; display: flex; flex-direction: column; gap: 8px; }
+    .toast {
+      background: #1e293b; color: #fff; padding: 12px 20px; border-radius: 10px;
+      font-size: 13px; display: flex; align-items: center; gap: 10px;
+      box-shadow: 0 4px 12px rgba(0,0,0,.2); animation: toastIn .3s ease;
+      max-width: 320px;
+    }
+    .toast.success { background: var(--success); }
+    .toast.error { background: var(--danger); }
+    @keyframes toastIn { from { transform: translateX(40px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+    /* Empty state */
+    .empty-state { text-align: center; padding: 48px 20px; color: var(--text-muted); }
+    .empty-state .empty-icon { font-size: 48px; margin-bottom: 12px; }
+    .empty-state p { font-size: 14px; }
+
+    /* Dashboard chart placeholder */
+    .chart-placeholder { background: linear-gradient(135deg, #f0f4f8, #e8f0fe); border-radius: 10px; padding: 32px; text-align: center; color: var(--text-muted); font-size: 13px; }
+    .recent-list { list-style: none; }
+    .recent-item { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #f1f5f9; }
+    .recent-item:last-child { border-bottom: none; }
+    .recent-meta { font-size: 12px; color: var(--text-muted); }
+    .recent-title { font-size: 13.5px; font-weight: 500; }
+    @media (max-width: 1024px) {
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+      .form-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 640px) {
+      :root { --sidebar-w: 0px; }
+      .sidebar { display: none; }
+      .stats-grid { grid-template-columns: 1fr 1fr; }
+    }
+
+    /* ===== TAT Monitor Dark Theme ===== */
+    #page-tat {
+      background: transparent;
+    }
+    .tat-dark-wrap {
+      background: linear-gradient(135deg, #0d1117 0%, #0f1923 40%, #0a1628 100%);
+      border-radius: 16px;
+      padding: 24px;
+      min-height: calc(100vh - 120px);
+      position: relative;
+      overflow: hidden;
+    }
+    .tat-dark-wrap::before {
+      content: '';
+      position: absolute;
+      top: -200px; left: -200px;
+      width: 600px; height: 600px;
+      background: radial-gradient(circle, rgba(59,130,246,.12) 0%, transparent 70%);
+      pointer-events: none;
+    }
+    .tat-dark-wrap::after {
+      content: '';
+      position: absolute;
+      bottom: -150px; right: -100px;
+      width: 500px; height: 500px;
+      background: radial-gradient(circle, rgba(139,92,246,.1) 0%, transparent 70%);
+      pointer-events: none;
+    }
+    /* TAT Header */
+    .tat-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 24px;
+    }
+    .tat-header-left h2 {
+      font-size: 20px; font-weight: 700;
+      background: linear-gradient(135deg, #60a5fa, #a78bfa);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .tat-header-left p { font-size: 12px; color: rgba(255,255,255,.4); margin-top: 3px; }
+    .tat-live-badge {
+      display: flex; align-items: center; gap: 6px;
+      background: rgba(52,211,153,.1); border: 1px solid rgba(52,211,153,.3);
+      border-radius: 20px; padding: 4px 14px; font-size: 12px; color: #34d399;
+    }
+    .tat-live-dot {
+      width: 7px; height: 7px; background: #34d399; border-radius: 50%;
+      animation: tatPulse 1.5s infinite;
+    }
+    @keyframes tatPulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: .4; transform: scale(.8); }
+    }
+    /* TAT KPI Cards */
+    .tat-kpi-grid {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 24px;
+    }
+    .tat-kpi {
+      background: rgba(255,255,255,.04);
+      border: 1px solid rgba(255,255,255,.08);
+      border-radius: 12px; padding: 18px 20px;
+      position: relative; overflow: hidden;
+      transition: transform .2s, border-color .2s;
+    }
+    .tat-kpi:hover { transform: translateY(-2px); border-color: rgba(255,255,255,.15); }
+    .tat-kpi-accent {
+      position: absolute; top: 0; left: 0; right: 0;
+      height: 2px; border-radius: 12px 12px 0 0;
+    }
+    .tat-kpi-label { font-size: 11px; color: rgba(255,255,255,.4); letter-spacing: .5px; margin-bottom: 8px; }
+    .tat-kpi-value {
+      font-size: 28px; font-weight: 700; color: #fff;
+      font-variant-numeric: tabular-nums;
+    }
+    .tat-kpi-value span { font-size: 13px; font-weight: 400; color: rgba(255,255,255,.5); margin-left: 4px; }
+    .tat-kpi-sub { font-size: 11px; color: rgba(255,255,255,.35); margin-top: 6px; }
+    .tat-kpi-trend {
+      display: inline-flex; align-items: center; gap: 3px;
+      font-size: 11px; font-weight: 500; padding: 2px 8px;
+      border-radius: 10px; margin-top: 6px;
+    }
+    .tat-kpi-trend.up { background: rgba(52,211,153,.15); color: #34d399; }
+    .tat-kpi-trend.warn { background: rgba(251,191,36,.15); color: #fbbf24; }
+    /* TAT Charts Row */
+    .tat-charts-row {
+      display: grid; grid-template-columns: 3fr 2fr; gap: 16px; margin-bottom: 16px;
+    }
+    .tat-charts-row-2 {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px;
+    }
+    .tat-card {
+      background: rgba(255,255,255,.03);
+      border: 1px solid rgba(255,255,255,.07);
+      border-radius: 12px; overflow: hidden;
+    }
+    .tat-card-head {
+      padding: 14px 20px 12px;
+      border-bottom: 1px solid rgba(255,255,255,.05);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .tat-card-title {
+      font-size: 13px; font-weight: 600; color: rgba(255,255,255,.8);
+      display: flex; align-items: center; gap: 8px;
+    }
+    .tat-card-badge {
+      font-size: 10px; padding: 2px 8px; border-radius: 8px;
+      background: rgba(96,165,250,.15); color: #60a5fa;
+    }
+    .tat-card-body { padding: 16px; position: relative; }
+    .tat-chart-wrap { position: relative; }
+    /* Alert Table */
+    .tat-alert-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .tat-alert-table th {
+      padding: 8px 12px; text-align: left;
+      background: rgba(255,255,255,.04);
+      color: rgba(255,255,255,.55); font-weight: 600; font-size: 10px;
+      letter-spacing: .8px; text-transform: uppercase;
+      border-bottom: 1px solid rgba(255,255,255,.08);
+    }
+    .tat-alert-table td {
+      padding: 9px 12px; color: rgba(255,255,255,.75);
+      border-bottom: 1px solid rgba(255,255,255,.04);
+    }
+    .tat-alert-table tr:last-child td { border-bottom: none; }
+    .tat-alert-table tr:hover td { background: rgba(255,255,255,.03); }
+    .tat-severity {
+      display: inline-flex; align-items: center; gap: 4px;
+      font-size: 10px; padding: 2px 8px; border-radius: 8px; white-space: nowrap;
+    }
+    .tat-sev-high { background: rgba(239,68,68,.18); color: #f87171; }
+    .tat-sev-mid  { background: rgba(251,191,36,.15); color: #fbbf24; }
+    .tat-sev-ok   { background: rgba(52,211,153,.13); color: #34d399; }
+    /* Time filter */
+    .tat-filter {
+      display: flex; gap: 6px;
+    }
+    .tat-filter-btn {
+      font-size: 11px; padding: 3px 10px; border-radius: 6px; cursor: pointer; border: none;
+      background: rgba(255,255,255,.07); color: rgba(255,255,255,.5);
+      transition: all .15s;
+    }
+    .tat-filter-btn.active {
+      background: rgba(96,165,250,.2); color: #60a5fa;
+      border: 1px solid rgba(96,165,250,.3);
+    }
+    /* Progress bar */
+    .tat-bar-wrap { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .tat-bar-label { font-size: 12px; color: rgba(255,255,255,.6); white-space: nowrap; min-width: 80px; }
+    .tat-bar-track { flex: 1; height: 8px; background: rgba(255,255,255,.08); border-radius: 4px; overflow: hidden; }
+    .tat-bar-fill { height: 100%; border-radius: 4px; transition: width 1s ease; }
+    .tat-bar-val { font-size: 12px; color: rgba(255,255,255,.5); min-width: 38px; text-align: right; }
+    /* Gauge */
+    .tat-gauge-wrap { display: flex; flex-direction: column; align-items: center; padding: 8px 0; }
+    .tat-gauge-label { font-size: 11px; color: rgba(255,255,255,.4); margin-top: 8px; }
+    .tat-gauge-val { font-size: 22px; font-weight: 700; color: #fff; margin-top: 4px; }
+
+    /* Login Overlay */
+    .login-overlay {
+      position: fixed; inset: 0; z-index: 9999;
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .login-overlay.hidden { display: none; }
+    .login-box {
+      background: rgba(255,255,255,.04);
+      border: 1px solid rgba(255,255,255,.1);
+      border-radius: 16px;
+      padding: 48px 40px;
+      width: 400px;
+      max-width: 90vw;
+      backdrop-filter: blur(20px);
+    }
+    .login-box h2 {
+      color: #fff; font-size: 24px; font-weight: 700;
+      text-align: center; margin-bottom: 8px;
+    }
+    .login-box .subtitle {
+      color: rgba(255,255,255,.4); font-size: 13px;
+      text-align: center; margin-bottom: 32px;
+    }
+    .login-box .field {
+      margin-bottom: 20px;
+    }
+    .login-box .field label {
+      display: block; color: rgba(255,255,255,.6);
+      font-size: 12px; margin-bottom: 6px; font-weight: 500;
+    }
+    .login-box .field input {
+      width: 100%; padding: 12px 14px;
+      background: rgba(255,255,255,.06);
+      border: 1px solid rgba(255,255,255,.15);
+      border-radius: 8px; color: #fff; font-size: 14px;
+      outline: none; transition: border-color .2s;
+      box-sizing: border-box;
+    }
+    .login-box .field input:focus {
+      border-color: #3b82f6;
+    }
+    .login-box .field input::placeholder {
+      color: rgba(255,255,255,.2);
+    }
+    .login-btn {
+      width: 100%; padding: 12px;
+      background: linear-gradient(135deg, #3b82f6, #2563eb);
+      color: #fff; border: none; border-radius: 8px;
+      font-size: 15px; font-weight: 600; cursor: pointer;
+      transition: opacity .2s;
+    }
+    .login-btn:hover { opacity: .9; }
+    .login-btn:disabled { opacity: .5; cursor: not-allowed; }
+    .login-error {
+      color: #ef4444; font-size: 12px; text-align: center;
+      margin-top: 12px; min-height: 18px;
+    }
+    /* Sidebar user area */
+    .sidebar-user {
+      padding: 12px 20px; border-top: 1px solid rgba(255,255,255,.08);
+      display: flex; align-items: center; gap: 10px;
+    }
+    .sidebar-user .avatar {
+      width: 32px; height: 32px; border-radius: 50%;
+      background: #3b82f6; color: #fff;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 14px; font-weight: 600;
+    }
+    .sidebar-user .uname {
+      color: rgba(255,255,255,.8); font-size: 13px; flex: 1;
+    }
+    .sidebar-user .logout-link {
+      color: rgba(255,255,255,.3); font-size: 11px;
+      cursor: pointer; background: none; border: none;
+    }
+    .sidebar-user .logout-link:hover { color: #ef4444; }
+  </style>
+</head>
+<body>
+
+<!-- ── 登录层 ─────────────────────────────────────────── -->
+<div class="login-overlay" id="login-overlay">
+  <div class="login-box">
+    <h2>🔬 实验室质量管理系统</h2>
+    <p class="subtitle">请输入账号密码登录</p>
+    <div class="field">
+      <label>用户名</label>
+      <input type="text" id="login-username" placeholder="请输入用户名" autocomplete="username">
+    </div>
+    <div class="field">
+      <label>密码</label>
+      <input type="password" id="login-password" placeholder="请输入密码" autocomplete="current-password">
+    </div>
+    <button class="login-btn" id="login-btn" onclick="doLogin()">登 录</button>
+    <div class="login-error" id="login-error"></div>
+  </div>
+</div>
+
+<!-- Sidebar -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <h1>🔬 实验室质量管理</h1>
+    <p>Laboratory QMS v1.0</p>
+  </div>
+  <nav class="sidebar-menu">
+    <div class="menu-section">主菜单</div>
+    <div class="menu-item active" data-page="dashboard">
+      <span class="icon">📊</span> 数据总览
+    </div>
+    <div class="menu-section">业务模块</div>
+    <div class="menu-item" data-page="safety">
+      <span class="icon">🛡️</span> 安全自查表
+    </div>
+    <div class="menu-item" data-page="report">
+      <span class="icon">📝</span> 报告更改记录
+    </div>
+    <div class="menu-item" data-page="water">
+      <span class="icon">💧</span> 纯水机电阻记录
+    </div>
+    <div class="menu-item" data-page="waste">
+      <span class="icon">🗑️</span> 废物污物交接记录
+    </div>
+    <div class="menu-item" data-page="lixinji">
+      <span class="icon">🔧</span> 离心机保养记录
+    </div>
+    <div class="menu-item" data-page="liushi">
+      <span class="icon">🔬</span> 流式细胞不合格标本记录
+    </div>
+    <div class="menu-item" data-page="shebei">
+      <span class="icon">🛠️</span> 设备维护登记表
+    </div>
+<div class="menu-section">分析中心</div>
+    <div class="menu-item" data-page="tat">
+      <span class="icon">⏱️</span> TAT周转监控
+    </div>
+    <div class="menu-section">数据管理</div>
+    <div class="menu-item" data-page="export">
+      <span class="icon">📤</span> 数据导出
+    </div>
+  </nav>
+  <div class="sidebar-user">
+    <div class="avatar" id="sidebar-avatar">?</div>
+    <div class="uname" id="sidebar-uname">未登录</div>
+    <button class="logout-link" onclick="doLogout()" title="退出登录">退出</button>
+  </div>
+  <div class="sidebar-footer">
+    <p>© 2026 实验室质量管理</p>
+  </div>
+</aside>
+
+<!-- Main -->
+<main class="main">
+  <div class="topbar">
+    <div class="topbar-title" id="page-title">数据总览</div>
+    <div class="topbar-actions">
+      <span id="current-time" style="font-size:12px;color:var(--text-muted)"></span>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- Dashboard -->
+    <div class="page active" id="page-dashboard">
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-icon yellow">⚠️</div>
+          <div>
+            <div class="stat-num" id="stat-safety-total">0</div>
+            <div class="stat-label">安全自查记录</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon red">📝</div>
+          <div>
+            <div class="stat-num" id="stat-report-total">0</div>
+            <div class="stat-label">报告更改记录</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon blue">💧</div>
+          <div>
+            <div class="stat-num" id="stat-water-total">0</div>
+            <div class="stat-label">纯水机电阻记录</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon green">🗑️</div>
+          <div>
+            <div class="stat-num" id="stat-waste-total">0</div>
+            <div class="stat-label">废物污物交接记录</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon purple">🔧</div>
+          <div>
+            <div class="stat-num" id="stat-lixinji-total">0</div>
+            <div class="stat-label">离心机保养记录</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon" style="background:rgba(156,39,176,.15)">🔬</div>
+          <div>
+            <div class="stat-num" id="stat-liushi-total">0</div>
+            <div class="stat-label">流式不合格标本</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon" style="background:rgba(0,150,136,.15)">🛠️</div>
+          <div>
+            <div class="stat-num" id="stat-shebei-total">0</div>
+            <div class="stat-label">设备维护登记</div>
+          </div>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">🛡️ 最新安全自查</div>
+            <button class="btn btn-sm btn-outline" onclick="showPage('safety')">查看全部</button>
+          </div>
+          <div class="card-body">
+            <ul class="recent-list" id="recent-safety">
+              <div class="empty-state"><div class="empty-icon">🛡️</div><p>暂无安全自查记录</p></div>
+            </ul>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">📝 最新报告更改</div>
+            <button class="btn btn-sm btn-outline" onclick="showPage('report')">查看全部</button>
+          </div>
+          <div class="card-body">
+            <ul class="recent-list" id="recent-report">
+              <div class="empty-state"><div class="empty-icon">📝</div><p>暂无报告更改记录</p></div>
+            </ul>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">💧 最新纯水机电阻</div>
+            <button class="btn btn-sm btn-outline" onclick="showPage('water')">查看全部</button>
+          </div>
+          <div class="card-body">
+            <ul class="recent-list" id="recent-water">
+              <div class="empty-state"><div class="empty-icon">💧</div><p>暂无纯水机电阻记录</p></div>
+            </ul>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">🗑️ 最新废物污物交接</div>
+            <button class="btn btn-sm btn-outline" onclick="showPage('waste')">查看全部</button>
+          </div>
+          <div class="card-body">
+            <ul class="recent-list" id="recent-waste">
+              <div class="empty-state"><div class="empty-icon">🗑️</div><p>暂无废物污物交接记录</p></div>
+            </ul>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">🔧 最新离心机保养</div>
+            <button class="btn btn-sm btn-outline" onclick="showPage('lixinji')">查看全部</button>
+          </div>
+          <div class="card-body">
+            <ul class="recent-list" id="recent-lixinji">
+              <div class="empty-state"><div class="empty-icon">🔧</div><p>暂无离心机保养记录</p></div>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Safety Self-Inspection Page -->
+    <div class="page" id="page-safety">
+      <!-- Add Form -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">➕ 新增安全自查记录</div>
+          <button class="btn btn-sm btn-ghost" onclick="toggleForm('safety-form')">展开/收起</button>
+        </div>
+        <div class="card-body" id="safety-form">
+          <form id="safetyForm" onsubmit="submitSafety(event)">
+            <div class="form-grid form-grid-4">
+              <div class="form-section"><span class="sec-icon">📋</span> 基本信息</div>
+              <div class="form-group span-2"><label>医院名称</label><input type="text" name="yi_yuan_ming_cheng" placeholder="如：血液病医院检验科"></div>
+              <div class="form-group span-2"><label>医院地址</label><input type="text" name="yi_yuan_di_zhi" placeholder="如：天津市和平区南京路288号"></div>
+              <div class="form-group"><label>文件编号</label><input type="text" name="wen_jian_bian_hao" placeholder="如：XYBYY-JCZX-IL-4.2.1"></div>
+              <div class="form-group"><label>版本号</label><input type="text" name="ban_ben_hao" placeholder="如：7"></div>
+              <div class="form-group"><label>修订号</label><input type="text" name="xiu_ding_hao" placeholder="如：0"></div>
+              <div class="form-group"><label>页码</label><input type="text" name="ye_ma" placeholder="如：第1页 共1页"></div>
+              <div class="form-group"><label>生效日期</label><input type="date" name="sheng_xiao_ri_qi"></div>
+              <div class="form-group"><label>组别 <span class="required">*</span></label><input type="text" name="zu_bie" placeholder="如：免疫组、生化组" required></div>
+              <div class="form-group"><label>日期 <span class="required">*</span></label><input type="date" name="ri_qi" required></div>
+
+              <div class="form-section"><span class="sec-icon">🏢</span> 环境安全检查</div>
+              <div class="form-group"><label>通道状况</label><select name="tong_dao_zhuang_kuang"><option value="">--</option><option value="良好">良好</option><option value="一般">一般</option><option value="不合格">不合格</option></select></div>
+              <div class="form-group"><label>电容器状况</label><select name="dian_rong_qi_zhuang_kuang"><option value="">--</option><option value="正常">正常</option><option value="异常">异常</option></select></div>
+              <div class="form-group"><label>危险品状况</label><select name="wei_xian_pin_zhuang_kuang"><option value="">--</option><option value="无">无</option><option value="有">有</option></select></div>
+              <div class="form-group"><label>门窗水电状况</label><select name="men_chuang_shui_dian_zhuang_kuang"><option value="">--</option><option value="正常">正常</option><option value="异常">异常</option></select></div>
+              <div class="form-group"><label>消防设施状况</label><select name="xiao_fang_she_shi_zhuang_kuang"><option value="">--</option><option value="良好">良好</option><option value="一般">一般</option><option value="不合格">不合格</option></select></div>
+              <div class="form-group"><label>其他隐患状况</label><input type="text" name="qi_ta_yin_huan_zhuang_kuang" placeholder="如：需维修照明"></div>
+
+              <div class="form-section"><span class="sec-icon">🦠</span> 生物安全检查</div>
+              <div class="form-group"><label>标本使用专用通道</label><select name="biao_ben_shi_yong_zhuan_yong_tong_dao"><option value="">--</option><option value="是">是</option><option value="否">否</option></select></div>
+              <div class="form-group"><label>外来人员进入管理</label><select name="wai_lai_ren_yuan_jin_ru_guan_li"><option value="">--</option><option value="是">是</option><option value="否">否</option></select></div>
+              <div class="form-group"><label>冰箱锁门管理</label><select name="shi_yan_shi_bing_xiang_suo_men_guan_li"><option value="">--</option><option value="是">是</option><option value="否">否</option></select></div>
+              <div class="form-group"><label>洗刷物品分类登记</label><select name="xi_shua_wu_pin_fen_lei_deng_ji"><option value="">--</option><option value="是">是</option><option value="否">否</option></select></div>
+              <div class="form-group"><label>微生物室废物处理</label><select name="lin_chuang_wei_sheng_wu_shi_fei_wu_chu_li"><option value="">--</option><option value="是">是</option><option value="否">否</option></select></div>
+              <div class="form-group"><label>进入实验室防护用品</label><select name="jin_ru_shi_yan_shi_fang_hu_yong_pin"><option value="">--</option><option value="是">是</option><option value="否">否</option></select></div>
+
+              <div class="form-section"><span class="sec-icon">🏥</span> 医疗废物管理</div>
+              <div class="form-group"><label>医疗废物分类收集</label><select name="yi_liao_fei_wu_fen_lei_shou_ji"><option value="">--</option><option value="是">是</option><option value="否">否</option></select></div>
+              <div class="form-group"><label>采指血一人一针一片</label><select name="cai_zhi_xue_yi_ren_yi_zhen_yi_pian"><option value="">--</option><option value="是">是</option><option value="否">否</option></select></div>
+              <div class="form-group"><label>无菌操作采指血</label><select name="wu_shi_cao_zuo_cai_zhi_xue"><option value="">--</option><option value="是">是</option><option value="否">否</option></select></div>
+
+              <div class="form-section"><span class="sec-icon">🧴</span> 消毒管理</div>
+              <div class="form-group"><label>储备物资在有效期内</label><select name="chu_bei_wu_zi_zai_you_xiao_qi_nei"><option value="">--</option><option value="是">是</option><option value="否">否</option></select></div>
+              <div class="form-group"><label>每日物表消毒</label><select name="mei_ri_wu_biao_xiao_du"><option value="">--</option><option value="是">是</option><option value="否">否</option></select></div>
+              <div class="form-group"><label>每月物表消毒检测</label><select name="mei_yue_wu_biao_xiao_du_jian_ce"><option value="">--</option><option value="是">是</option><option value="否">否</option></select></div>
+              <div class="form-group"><label>备有消毒防护物品</label><select name="bei_you_xiao_du_fang_hu_wu_pin"><option value="">--</option><option value="是">是</option><option value="否">否</option></select></div>
+
+              <div class="form-section"><span class="sec-icon">🔬</span> 实验室管理</div>
+              <div class="form-group"><label>合理使用生物安全柜</label><select name="he_li_shi_yong_sheng_wu_an_quan_gui"><option value="">--</option><option value="是">是</option><option value="否">否</option></select></div>
+              <div class="form-group"><label>实验室内无研究活动</label><select name="shi_yan_shi_nei_wu_yan_jiu_huo_dong"><option value="">--</option><option value="是">是</option><option value="否">否</option></select></div>
+              <div class="form-group"><label>实验室无无关物品</label><select name="shi_yan_shi_wu_wu_guan_wu_pin"><option value="">--</option><option value="是">是</option><option value="否">否</option></select></div>
+              <div class="form-group"><label>样品保管正确</label><select name="yang_pin_bao_guan_zheng_que"><option value="">--</option><option value="是">是</option><option value="否">否</option></select></div>
+              <div class="form-group"><label>检测用品清洁整齐</label><select name="jian_ce_yong_pin_qing_jie_zheng_qi"><option value="">--</option><option value="是">是</option><option value="否">否</option></select></div>
+              <div class="form-group"><label>无影响准确度行为</label><select name="wu_yin_xiang_zhun_que_du_xing_wei"><option value="">--</option><option value="是">是</option><option value="否">否</option></select></div>
+              <div class="form-group"><label>下班关窗锁门</label><select name="xia_ban_guan_chuang_suo_men"><option value="">--</option><option value="是">是</option><option value="否">否</option></select></div>
+
+              <div class="form-section"><span class="sec-icon">🧯</span> 消防安全</div>
+              <div class="form-group"><label>灭火器数量</label><input type="number" name="mie_huo_qi_shu_liang" placeholder="如：4" min="0"></div>
+              <div class="form-group"><label>灭火器有效期</label><input type="text" name="mie_huo_qi_you_xiao_qi" placeholder="如：2025-12-31"></div>
+              <div class="form-group"><label>消火栓完好</label><select name="xiao_huo_shuan_wan_hao"><option value="">--</option><option value="是">是</option><option value="否">否</option></select></div>
+              <div class="form-group"><label>电力隐患</label><select name="dian_li_yin_huan"><option value="">--</option><option value="否">否</option><option value="是">是</option></select></div>
+
+              <div class="form-section"><span class="sec-icon">✍️</span> 签名与状态</div>
+              <div class="form-group"><label>签名</label><input type="text" name="qian_ming" placeholder="检查人签名"></div>
+              <div class="form-group"><label>月检查签名</label><input type="text" name="yue_jian_cha_qian_ming" placeholder="月检查负责人签名"></div>
+              <div class="form-group"><label>状态</label><select name="zhuang_tai"><option value="1">有效</option><option value="0">无效</option></select></div>
+            </div>
+            <div class="form-actions" style="margin-top:16px">
+              <button type="reset" class="btn btn-ghost">重置</button>
+              <button type="submit" class="btn btn-primary">💾 保存记录</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- List -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">🛡️ 安全自查记录列表</div>
+          <div class="search-bar">
+            <div class="search-wrap">
+              <span class="search-icon">🔍</span>
+              <input type="text" id="safety-search" placeholder="搜索医院名称/组别/签名..." oninput="searchSafety(this.value)">
+            </div>
+            <a href="/api/export/safety" class="btn btn-sm btn-success">📥 导出CSV</a>
+            <button class="btn btn-sm btn-info" onclick="printSafetySelected()" id="btn-print-safety" disabled>🖨️ 打印选中</button>
+          </div>
+        </div>
+        <div class="card-body" style="padding:0">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th><input type="checkbox" id="safety-check-all" onchange="toggleAllSafety(this.checked)" title="全选"></th>
+                  <th>ID</th>
+                  <th>医院名称</th>
+                  <th>组别</th>
+                  <th>日期</th>
+                  <th>通道</th>
+                  <th>消防设施</th>
+                  <th>签名</th>
+                  <th>状态</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="safety-tbody">
+              </tbody>
+            </table>
+            <div id="safety-empty" class="empty-state" style="display:none">
+              <div class="empty-icon">🛡️</div>
+              <p>暂无安全自查记录，请添加</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Report Change Records Page -->
+    <div class="page" id="page-report">
+      <!-- Add Form -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">➕ 新增报告更改记录</div>
+          <button class="btn btn-sm btn-ghost" onclick="toggleForm('report-form')">展开/收起</button>
+        </div>
+        <div class="card-body" id="report-form">
+          <form id="reportForm" onsubmit="submitReport(event)">
+            <div class="form-grid">
+              <div class="form-section"><span class="sec-icon">📋</span> 基本信息</div>
+              <div class="form-group span-2"><label>医院名称</label><input type="text" name="yi_yuan_ming_cheng" placeholder="如：血液病医院检验科"></div>
+              <div class="form-group span-2"><label>医院地址</label><input type="text" name="yi_yuan_di_zhi" placeholder="如：天津市和平区南京路288号"></div>
+              <div class="form-group"><label>表格编号</label><input type="text" name="biao_ge_bian_hao" placeholder="如：XYBYY-JCZX-IL-4.2.2"></div>
+              <div class="form-group"><label>版本号</label><input type="text" name="ban_ben_hao" placeholder="如：7"></div>
+              <div class="form-group"><label>修订号</label><input type="text" name="xiu_ding_hao" placeholder="如：0"></div>
+              <div class="form-group"><label>页码</label><input type="text" name="ye_ma" placeholder="如：第1页 共1页"></div>
+              <div class="form-group"><label>生效日期</label><input type="date" name="sheng_xiao_ri_qi"></div>
+
+              <div class="form-section"><span class="sec-icon">📄</span> 报告信息</div>
+              <div class="form-group span-2"><label>报告名称 <span class="required">*</span></label><input type="text" name="bao_gao_ming_cheng" placeholder="如：血常规检验报告" required></div>
+              <div class="form-group"><label>条码号</label><input type="text" name="tiao_ma_hao" placeholder="如：BC20260605001"></div>
+              <div class="form-group"><label>要求更改组别</label><input type="text" name="yao_qiu_geng_gai_zu_bie" placeholder="如：免疫组"></div>
+
+              <div class="form-section"><span class="sec-icon">✏️</span> 更改信息</div>
+              <div class="form-group span-3"><label>更改原因 <span class="required">*</span></label><textarea name="geng_gai_yuan_yin" placeholder="详细说明更改原因" required></textarea></div>
+              <div class="form-group"><label>修改记录人 <span class="required">*</span></label><input type="text" name="xiu_gai_ji_lu_ren" placeholder="记录人姓名" required></div>
+              <div class="form-group"><label>修改日期 <span class="required">*</span></label><input type="date" name="xiu_gai_ri_qi" required></div>
+
+              <div class="form-section"><span class="sec-icon">✅</span> 审批信息</div>
+              <div class="form-group span-2"><label>技术负责人审批意见</label><textarea name="ji_shu_fu_ze_ren_shen_pi_yi_jian" placeholder="审批意见"></textarea></div>
+              <div class="form-group"><label>技术负责人签名</label><input type="text" name="ji_shu_fu_ze_ren_qian_ming" placeholder="负责人签名"></div>
+              <div class="form-group"><label>审批日期</label><input type="date" name="shen_pi_ri_qi"></div>
+
+              <div class="form-section"><span class="sec-icon">📎</span> 附件信息</div>
+              <div class="form-group"><label>附件1描述</label><input type="text" name="fu_jian1_miao_shu" placeholder="如：原始报告扫描件"></div>
+              <div class="form-group"><label>附件1份数</label><input type="number" name="fu_jiang1_fen_shu" placeholder="0" min="0"></div>
+              <div class="form-group"><label>附件2描述</label><input type="text" name="fu_jian2_miao_shu" placeholder="如：更改后报告扫描件"></div>
+              <div class="form-group"><label>附件2份数</label><input type="number" name="fu_jian2_fen_shu" placeholder="0" min="0"></div>
+
+              <div class="form-section"><span class="sec-icon">📝</span> 备注</div>
+              <div class="form-group span-2"><label>备注</label><textarea name="bei_zhu" placeholder="其他备注信息"></textarea></div>
+              <div class="form-group"><label>状态</label><select name="zhuang_tai"><option value="1">有效</option><option value="0">无效</option></select></div>
+            </div>
+            <div class="form-actions" style="margin-top:16px">
+              <button type="reset" class="btn btn-ghost">重置</button>
+              <button type="submit" class="btn btn-primary">💾 保存记录</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- List -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">📝 报告更改记录列表</div>
+          <div class="search-bar">
+            <div class="search-wrap">
+              <span class="search-icon">🔍</span>
+              <input type="text" id="report-search" placeholder="搜索报告名称/条码号/修改人/组别..." oninput="searchReport(this.value)">
+            </div>
+            <a href="/api/export/report" class="btn btn-sm btn-success">📥 导出CSV</a>
+          </div>
+        </div>
+        <div class="card-body" style="padding:0">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>报告名称</th>
+                  <th>条码号</th>
+                  <th>更改组别</th>
+                  <th>修改人</th>
+                  <th>修改日期</th>
+                  <th>负责人签名</th>
+                  <th>状态</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="report-tbody">
+              </tbody>
+            </table>
+            <div id="report-empty" class="empty-state" style="display:none">
+              <div class="empty-icon">📝</div>
+              <p>暂无报告更改记录，请添加</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Water Resistance Page -->
+    <div class="page" id="page-water">
+      <!-- Add Form -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">➕ 新增纯水机电阻记录</div>
+          <button class="btn btn-sm btn-ghost" onclick="toggleForm('water-form')">展开/收起</button>
+        </div>
+        <div class="card-body" id="water-form">
+          <form id="waterForm" onsubmit="submitWater(event)">
+            <div class="form-grid">
+              <div class="form-section"><span class="sec-icon">📋</span> 基本信息</div>
+              <div class="form-group span-2"><label>医院名称</label><input type="text" name="yi_yuan_ming_cheng" placeholder="如：血液病医院检验科"></div>
+              <div class="form-group span-2"><label>医院地址</label><input type="text" name="yi_yuan_di_zhi" placeholder="如：天津市和平区南京路288号"></div>
+              <div class="form-group"><label>文件编号</label><input type="text" name="wen_jian_bian_hao" placeholder="如：XYBYY-JCZX-IL-4.2.2"></div>
+              <div class="form-group"><label>版本号</label><input type="text" name="ban_ben_hao" placeholder="如：7"></div>
+              <div class="form-group"><label>修订号</label><input type="text" name="xiu_ding_hao" placeholder="如：0"></div>
+              <div class="form-group"><label>页码</label><input type="text" name="ye_ma" placeholder="如：第1页 共1页"></div>
+              <div class="form-group"><label>组别</label><input type="text" name="zu_bie" placeholder="如：生化组"></div>
+              <div class="form-group"><label>仪器编号</label><input type="text" name="yi_qi_bian_hao" placeholder="如：CS-001"></div>
+              <div class="form-group"><label>月份</label><input type="text" name="yue_fen" placeholder="如：2026年6月"></div>
+
+              <div class="form-section"><span class="sec-icon">📊</span> 第一次测量</div>
+              <div class="form-group"><label>日期1</label><input type="number" name="ri_qi_1" placeholder="如：1" min="1" max="31"></div>
+              <div class="form-group"><label>电阻数1(MΩ·cm)</label><input type="text" name="dian_zu_shu_1" placeholder="如：18.2"></div>
+              <div class="form-group"><label>记录人1</label><input type="text" name="ji_lu_ren_1" placeholder="记录人姓名"></div>
+              <div class="form-group"><label>备注1</label><input type="text" name="bei_zhu_1" placeholder="备注"></div>
+
+              <div class="form-section"><span class="sec-icon">📊</span> 第二次测量</div>
+              <div class="form-group"><label>日期2</label><input type="number" name="ri_qi_2" placeholder="如：15" min="1" max="31"></div>
+              <div class="form-group"><label>电阻数2(MΩ·cm)</label><input type="text" name="dian_zu_shu_2" placeholder="如：18.1"></div>
+              <div class="form-group"><label>记录人2</label><input type="text" name="ji_lu_ren_2" placeholder="记录人姓名"></div>
+              <div class="form-group"><label>备注2</label><input type="text" name="bei_zhu_2" placeholder="备注"></div>
+
+              <div class="form-section"><span class="sec-icon">📝</span> 状态</div>
+              <div class="form-group"><label>状态</label><select name="zhuang_tai"><option value="1">有效</option><option value="0">无效</option></select></div>
+            </div>
+            <div class="form-actions" style="margin-top:16px">
+              <button type="reset" class="btn btn-ghost">重置</button>
+              <button type="submit" class="btn btn-primary">💾 保存记录</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- List -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">💧 纯水机电阻记录列表</div>
+          <div class="search-bar">
+            <div class="search-wrap">
+              <span class="search-icon">🔍</span>
+              <input type="text" id="water-search" placeholder="搜索医院名称/组别/仪器编号/记录人..." oninput="searchWater(this.value)">
+            </div>
+            <a href="/api/export/water" class="btn btn-sm btn-success">📥 导出CSV</a>
+          </div>
+        </div>
+        <div class="card-body" style="padding:0">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>组别</th>
+                  <th>仪器编号</th>
+                  <th>月份</th>
+                  <th>日期1</th>
+                  <th>电阻数1</th>
+                  <th>记录人1</th>
+                  <th>日期2</th>
+                  <th>电阻数2</th>
+                  <th>记录人2</th>
+                  <th>状态</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="water-tbody">
+              </tbody>
+            </table>
+            <div id="water-empty" class="empty-state" style="display:none">
+              <div class="empty-icon">💧</div>
+              <p>暂无纯水机电阻记录，请添加</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Waste Handover Page -->
+    <div class="page" id="page-waste">
+      <!-- Add Form -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">➕ 新增废物污物交接记录</div>
+          <button class="btn btn-sm btn-ghost" onclick="toggleForm('waste-form')">展开/收起</button>
+        </div>
+        <div class="card-body" id="waste-form">
+          <form id="wasteForm" onsubmit="submitWaste(event)">
+            <div class="form-grid">
+              <div class="form-section"><span class="sec-icon">📋</span> 基本信息</div>
+              <div class="form-group span-2"><label>医院名称</label><input type="text" name="yi_yuan_ming_cheng" placeholder="如：血液病医院检验科"></div>
+              <div class="form-group span-2"><label>医院地址</label><input type="text" name="yi_yuan_di_zhi" placeholder="如：天津市和平区南京路288号"></div>
+              <div class="form-group"><label>文件编号</label><input type="text" name="wen_jian_bian_hao" placeholder="如：XYBYY-JCZX-IL-4.2.3"></div>
+              <div class="form-group"><label>版本号</label><input type="text" name="ban_ben_hao" placeholder="如：7"></div>
+              <div class="form-group"><label>修订号</label><input type="text" name="xiu_ding_hao" placeholder="如：0"></div>
+              <div class="form-group"><label>页码</label><input type="text" name="ye_ma" placeholder="如：第1页 共1页"></div>
+              <div class="form-group"><label>生效日期</label><input type="date" name="sheng_xiao_ri_qi"></div>
+              <div class="form-group"><label>组别</label><input type="text" name="zu_bie" placeholder="如：生化组"></div>
+              <div class="form-group"><label>交接月份</label><input type="text" name="jiao_jie_yue_fen" placeholder="如：2026年6月"></div>
+              <div class="form-group"><label>序号</label><input type="number" name="xu_hao" placeholder="如：1" min="1"></div>
+
+              <div class="form-section"><span class="sec-icon">🗑️</span> 交接内容</div>
+              <div class="form-group span-2"><label>记录内容</label><input type="text" name="ji_lu_nei_rong" placeholder="如：医疗废物交接记录"></div>
+              <div class="form-group span-2"><label>废物/污物交接</label><input type="text" name="fei_wu_wu_jiao_jie" placeholder="如：感染性废物、损伤性废物等"></div>
+              <div class="form-group"><label>科室交接人员</label><input type="text" name="ke_shi_jiao_jie_ren_yuan" placeholder="科室负责人姓名"></div>
+              <div class="form-group"><label>废物/污物运送人员</label><input type="text" name="fei_wu_wu_yun_song_ren_yuan" placeholder="运送人员姓名"></div>
+              <div class="form-group"><label>交接时间</label><input type="datetime-local" name="jiao_jie_shi_jian"></div>
+
+              <div class="form-section"><span class="sec-icon">📝</span> 状态</div>
+              <div class="form-group"><label>状态</label><select name="zhuang_tai"><option value="1">有效</option><option value="0">无效</option></select></div>
+            </div>
+            <div class="form-actions" style="margin-top:16px">
+              <button type="reset" class="btn btn-ghost">重置</button>
+              <button type="submit" class="btn btn-primary">💾 保存记录</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- List -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">🗑️ 废物污物交接记录列表</div>
+          <div class="search-bar">
+            <div class="search-wrap">
+              <span class="search-icon">🔍</span>
+              <input type="text" id="waste-search" placeholder="搜索组别/月份/记录内容/交接人员..." oninput="searchWaste(this.value)">
+            </div>
+            <a href="/api/export/waste" class="btn btn-sm btn-success">📥 导出CSV</a>
+          </div>
+        </div>
+        <div class="card-body" style="padding:0">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>组别</th>
+                  <th>交接月份</th>
+                  <th>序号</th>
+                  <th>记录内容</th>
+                  <th>废物/污物交接</th>
+                  <th>科室交接人员</th>
+                  <th>运送人员</th>
+                  <th>交接时间</th>
+                  <th>状态</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="waste-tbody">
+              </tbody>
+            </table>
+            <div id="waste-empty" class="empty-state" style="display:none">
+              <div class="empty-icon">🗑️</div>
+              <p>暂无废物污物交接记录，请添加</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Lixinji Maintenance Page -->
+    <div class="page" id="page-lixinji">
+      <!-- Add Form -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">➕ 新增离心机保养记录</div>
+          <button class="btn btn-sm btn-ghost" onclick="toggleForm('lixinji-form')">展开/收起</button>
+        </div>
+        <div class="card-body" id="lixinji-form" style="display:none">
+          <form id="lixinjiForm" onsubmit="event.preventDefault();submitLixinji();">
+            <div class="form-grid">
+              <div class="form-section"><span class="sec-icon">📋</span> 基本信息</div>
+              <div class="form-group span-2"><label>医院名称</label><input type="text" id="lxf-yi_yuan_ming_cheng" placeholder="如：血液病医院检验科"></div>
+              <div class="form-group span-2"><label>医院地址</label><input type="text" id="lxf-yi_yuan_di_zhi" placeholder="如：天津市和平区南京路288号"></div>
+              <div class="form-group"><label>文件编号</label><input type="text" id="lxf-wen_jian_bian_hao" placeholder="如：XYBYY-JCZX-IL-4.2.4"></div>
+              <div class="form-group"><label>版本号</label><input type="text" id="lxf-ban_ben_hao" placeholder="如：7"></div>
+              <div class="form-group"><label>修订号</label><input type="text" id="lxf-xiu_ding_hao" placeholder="如：0"></div>
+              <div class="form-group"><label>页码</label><input type="text" id="lxf-ye_ma" placeholder="如：第1页 共1页"></div>
+              <div class="form-group"><label>生效日期</label><input type="date" id="lxf-sheng_xiao_ri_qi"></div>
+              <div class="form-group"><label>组别</label><input type="text" id="lxf-zu_bie" placeholder="如：生化组"></div>
+              <div class="form-group"><label>仪器名称</label><input type="text" id="lxf-yi_qi_ming_cheng" placeholder="如：低温离心机1号"></div>
+              <div class="form-group"><label>仪器编号</label><input type="text" id="lxf-yi_qi_bian_hao" placeholder="如：LX-001"></div>
+              <div class="form-group"><label>日期（月中第几日）</label><input type="number" id="lxf-ri_qi" min="1" max="31" placeholder="如：15"></div>
+
+              <div class="form-section"><span class="sec-icon">🔧</span> 维护记录</div>
+              <div class="form-group"><label>日维护</label>
+                <select id="lxf-ri_wei_hu"><option value="">请选择</option><option value="✓">✓ 已完成</option><option value="×">× 未完成</option><option value="/">/ 不适用</option></select>
+              </div>
+              <div class="form-group"><label>周维护</label>
+                <select id="lxf-zhou_wei_hu"><option value="">请选择</option><option value="✓">✓ 已完成</option><option value="×">× 未完成</option><option value="/">/ 不适用</option></select>
+              </div>
+              <div class="form-group"><label>月维护</label>
+                <select id="lxf-yue_wei_hu"><option value="">请选择</option><option value="✓">✓ 已完成</option><option value="×">× 未完成</option><option value="/">/ 不适用</option></select>
+              </div>
+              <div class="form-group"><label>执行人</label><input type="text" id="lxf-zhi_xing_ren" placeholder="姓名"></div>
+
+              <div class="form-section"><span class="sec-icon">📝</span> 状态</div>
+              <div class="form-group"><label>状态</label>
+                <select id="lxf-zhuang_tai"><option value="1">正常</option><option value="0">异常</option></select></div>
+            </div>
+            <div class="form-actions" style="margin-top:16px">
+              <button type="button" class="btn btn-ghost" onclick="toggleForm('lixinji-form')">取消</button>
+              <button type="submit" class="btn btn-primary">💾 保存记录</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- List -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">🔧 离心机保养记录列表</div>
+          <div class="search-bar">
+            <div class="search-wrap">
+              <span class="search-icon">🔍</span>
+              <input type="text" id="lixinji-search" placeholder="搜索组别/仪器/执行人..." oninput="searchLixinji()">
+            </div>
+            <a href="/api/export/lixinji" class="btn btn-sm btn-success">📥 导出CSV</a>
+          </div>
+        </div>
+        <div class="card-body" style="padding:0">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>组别</th>
+                  <th>仪器名称</th>
+                  <th>仪器编号</th>
+                  <th>日期</th>
+                  <th>日维护</th>
+                  <th>周维护</th>
+                  <th>月维护</th>
+                  <th>执行人</th>
+                  <th>生效日期</th>
+                  <th>状态</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="lixinji-tbody">
+              </tbody>
+            </table>
+            <div id="lixinji-empty" class="empty-state" style="display:none">
+              <div class="empty-icon">🔧</div>
+              <p>暂无离心机保养记录，请添加</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Liushi Rejection Records Page -->
+    <div class="page" id="page-liushi">
+      <!-- Add Form -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">➕ 新增流式细胞不合格标本记录</div>
+          <button class="btn btn-sm btn-ghost" onclick="toggleForm('liushi-form')">展开/收起</button>
+        </div>
+        <div class="card-body" id="liushi-form" style="display:none">
+          <form id="liushiForm" onsubmit="event.preventDefault();submitLiushi();">
+            <div class="form-grid">
+              <div class="form-section"><span class="sec-icon">📋</span> 基本信息</div>
+              <div class="form-group span-2"><label>医院名称</label><input type="text" id="lsf-yi_yuan_ming_cheng" placeholder="如：血液病医院"></div>
+              <div class="form-group span-2"><label>医院地址</label><input type="text" id="lsf-yi_yuan_di_zhi" placeholder="如：天津市静海区团泊大道28号"></div>
+              <div class="form-group"><label>文件编号</label><input type="text" id="lsf-wen_jian_bian_hao"></div>
+              <div class="form-group"><label>版本号</label><input type="text" id="lsf-ban_ben_hao"></div>
+              <div class="form-group"><label>修订号</label><input type="text" id="lsf-xiu_ding_hao"></div>
+              <div class="form-group"><label>记录页码</label><input type="text" id="lsf-ji_lu_ye_ma"></div>
+              <div class="form-group"><label>组别</label><input type="text" id="lsf-zu_bie" placeholder="如：流式组"></div>
+
+              <div class="form-section"><span class="sec-icon">🔬</span> 标本信息</div>
+              <div class="form-group"><label>日期</label><input type="date" id="lsf-ri_qi"></div>
+              <div class="form-group"><label>时间</label><input type="datetime-local" id="lsf-shi_jian"></div>
+              <div class="form-group"><label>科别</label><input type="text" id="lsf-ke_bie" placeholder="如：血液科"></div>
+              <div class="form-group"><label>姓名</label><input type="text" id="lsf-xing_ming"></div>
+              <div class="form-group"><label>病案号</label><input type="text" id="lsf-bing_an_hao"></div>
+              <div class="form-group span-2"><label>检验项目</label><input type="text" id="lsf-jian_yan_xiang_mu" placeholder="如：免疫表型分析"></div>
+              <div class="form-group"><label>标本标识</label><input type="text" id="lsf-biao_ben_biao_shi"></div>
+              <div class="form-group"><label>标本类型</label><input type="text" id="lsf-biao_ben_lei_xing" placeholder="如：骨髓/外周血"></div>
+              <div class="form-group span-2"><label>标本说明</label><input type="text" id="lsf-biao_ben_shuo_ming" placeholder="不合格原因说明"></div>
+
+              <div class="form-section"><span class="sec-icon">📝</span> 处理与意见</div>
+              <div class="form-group span-2"><label>处理过程</label><input type="text" id="lsf-chu_li_guo_cheng" placeholder="标本处理方式"></div>
+              <div class="form-group"><label>联系人</label><input type="text" id="lsf-lian_xi_ren"></div>
+              <div class="form-group span-2"><label>医生意见</label><input type="text" id="lsf-yi_sheng_yi_jian"></div>
+              <div class="form-group span-2"><label>手写备注</label><input type="text" id="lsf-shou_xie_bei_zhu"></div>
+              <div class="form-group"><label>手写日期</label><input type="text" id="lsf-shou_xie_ri_qi"></div>
+              <div class="form-group"><label>手写时间</label><input type="text" id="lsf-shou_xie_shi_jian"></div>
+
+              <div class="form-section"><span class="sec-icon">✍️</span> 记录信息</div>
+              <div class="form-group"><label>记录人</label><input type="text" id="lsf-ji_lu_ren"></div>
+              <div class="form-group"><label>审核人</label><input type="text" id="lsf-shen_he_ren"></div>
+              <div class="form-group"><label>状态</label>
+                <select id="lsf-zhuang_tai"><option value="1">正常</option><option value="0">异常</option></select></div>
+            </div>
+            <div class="form-actions" style="margin-top:16px">
+              <button type="button" class="btn btn-ghost" onclick="toggleForm('liushi-form')">取消</button>
+              <button type="submit" class="btn btn-primary">💾 保存记录</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- List -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">🔬 流式细胞不合格标本记录列表</div>
+          <div class="search-bar">
+            <div class="search-wrap">
+              <span class="search-icon">🔍</span>
+              <input type="text" id="liushi-search" placeholder="搜索姓名/病案号/科别/项目..." oninput="searchLiushi()">
+            </div>
+            <a href="/api/export/liushi" class="btn btn-sm btn-success">📥 导出CSV</a>
+          </div>
+        </div>
+        <div class="card-body" style="padding:0">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>日期</th>
+                  <th>科别</th>
+                  <th>姓名</th>
+                  <th>病案号</th>
+                  <th>检验项目</th>
+                  <th>标本类型</th>
+                  <th>标本说明</th>
+                  <th>记录人</th>
+                  <th>状态</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="liushi-tbody">
+              </tbody>
+            </table>
+            <div id="liushi-empty" class="empty-state" style="display:none">
+              <div class="empty-icon">🔬</div>
+              <p>暂无流式细胞不合格标本记录，请添加</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Shebei Maintenance Page -->
+    <div class="page" id="page-shebei">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">➕ 新增设备维护登记</div>
+          <button class="btn btn-sm btn-ghost" onclick="toggleForm('shebei-form')">展开/收起</button>
+        </div>
+        <div class="card-body" id="shebei-form" style="display:none">
+          <form id="shebeiForm" onsubmit="event.preventDefault();submitShebei();">
+            <div class="form-grid">
+              <div class="form-section"><span class="sec-icon">📋</span> 基本信息</div>
+              <div class="form-group span-2"><label>医院名称</label><input type="text" id="sbf-yi_yuan_ming_cheng"></div>
+              <div class="form-group span-2"><label>医院地址</label><input type="text" id="sbf-yi_yuan_di_zhi"></div>
+              <div class="form-group"><label>表格编号</label><input type="text" id="sbf-biao_ge_bian_hao"></div>
+              <div class="form-group"><label>版本号</label><input type="text" id="sbf-ban_ben_hao"></div>
+              <div class="form-group"><label>修订号</label><input type="text" id="sbf-xiu_ding_hao"></div>
+              <div class="form-group"><label>页码</label><input type="text" id="sbf-ye_ma"></div>
+              <div class="form-group"><label>生效日期</label><input type="date" id="sbf-sheng_xiao_ri_qi"></div>
+              <div class="form-group"><label>组别</label><input type="text" id="sbf-zu_bie"></div>
+
+              <div class="form-section"><span class="sec-icon">🔧</span> 维护信息</div>
+              <div class="form-group"><label>仪器名称</label><input type="text" id="sbf-yi_qi_ming_cheng"></div>
+              <div class="form-group"><label>仪器编号</label><input type="text" id="sbf-yi_qi_bian_hao"></div>
+              <div class="form-group"><label>维护日期</label><input type="date" id="sbf-wei_hu_ri_qi"></div>
+              <div class="form-group"><label>日维护执行情况</label><input type="text" id="sbf-ri_wei_hu_zhi_xing_qing_kuang"></div>
+              <div class="form-group"><label>日维护执行人</label><input type="text" id="sbf-ri_wei_hu_zhi_xing_ren"></div>
+              <div class="form-group"><label>周维护执行情况</label><input type="text" id="sbf-zhou_wei_hu_zhi_xing_qing_kuang"></div>
+              <div class="form-group"><label>周维护执行人</label><input type="text" id="sbf-zhou_wei_hu_zhi_xing_ren"></div>
+              <div class="form-group"><label>月维护执行情况</label><input type="text" id="sbf-yue_wei_hu_zhi_xing_qing_kuang"></div>
+              <div class="form-group"><label>月维护执行人</label><input type="text" id="sbf-yue_wei_hu_zhi_xing_ren"></div>
+
+              <div class="form-section"><span class="sec-icon">📝</span> 其他信息</div>
+              <div class="form-group span-2"><label>备注</label><input type="text" id="sbf-bei_zhu"></div>
+              <div class="form-group"><label>创建日期</label><input type="datetime-local" id="sbf-chuang_jian_ri_qi"></div>
+              <div class="form-group"><label>状态</label>
+                <select id="sbf-zhuang_tai"><option value="1">正常</option><option value="0">异常</option></select></div>
+            </div>
+            <div class="form-actions" style="margin-top:16px">
+              <button type="button" class="btn btn-ghost" onclick="toggleForm('shebei-form')">取消</button>
+              <button type="submit" class="btn btn-primary">💾 保存记录</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">🛠️ 设备维护登记列表</div>
+          <div class="search-bar">
+            <div class="search-wrap">
+              <span class="search-icon">🔍</span>
+              <input type="text" id="shebei-search" placeholder="搜索仪器名称/编号/组别..." oninput="searchShebei()">
+            </div>
+            <a href="/api/export/shebei" class="btn btn-sm btn-success">📥 导出CSV</a>
+          </div>
+        </div>
+        <div class="card-body" style="padding:0">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>生效日期</th>
+                  <th>组别</th>
+                  <th>仪器名称</th>
+                  <th>仪器编号</th>
+                  <th>维护日期</th>
+                  <th>日维护执行</th>
+                  <th>周维护执行</th>
+                  <th>月维护执行</th>
+                  <th>状态</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="shebei-tbody">
+              </tbody>
+            </table>
+            <div id="shebei-empty" class="empty-state" style="display:none">
+              <div class="empty-icon">🛠️</div>
+              <p>暂无设备维护登记记录，请添加</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAT Monitor Page -->
+
+        <div class="page" id="page-tat">
+      <div class="tat-dark-wrap">
+        <!-- Header -->
+        <div class="tat-header">
+          <div class="tat-header-left">
+            <h2>⏱ 检验周转时间（TAT）监控中心</h2>
+            <p>实验前TAT（采血→签收）· 实验内TAT（签收→报告） · 数据每5分钟更新</p>
+          </div>
+          <div style="display:flex;gap:12px;align-items:center">
+            <div class="tat-filter" id="tat-time-filter">
+              <button class="tat-filter-btn active" onclick="setTatRange(7,this)">近7天</button>
+              <button class="tat-filter-btn" onclick="setTatRange(14,this)">近14天</button>
+              <button class="tat-filter-btn" onclick="setTatRange(30,this)">近30天</button>
+            </div>
+            <div class="tat-live-badge"><div class="tat-live-dot"></div>实时监控</div>
+          </div>
+        </div>
+
+        <!-- KPI Cards -->
+        <div class="tat-kpi-grid">
+          <div class="tat-kpi">
+            <div class="tat-kpi-accent" style="background:linear-gradient(90deg,#3b82f6,#60a5fa)"></div>
+            <div class="tat-kpi-label">📋 实验前TAT 均值</div>
+            <div class="tat-kpi-value" id="tat-kpi-pre">--<span>分钟</span></div>
+            <div class="tat-kpi-trend up" id="tat-trend-pre">↓ 较上期改善 8%</div>
+          </div>
+          <div class="tat-kpi">
+            <div class="tat-kpi-accent" style="background:linear-gradient(90deg,#8b5cf6,#a78bfa)"></div>
+            <div class="tat-kpi-label">🔬 实验内TAT 均值</div>
+            <div class="tat-kpi-value" id="tat-kpi-intra">--<span>分钟</span></div>
+            <div class="tat-kpi-trend up" id="tat-trend-intra">↓ 较上期改善 5%</div>
+          </div>
+          <div class="tat-kpi">
+            <div class="tat-kpi-accent" style="background:linear-gradient(90deg,#f59e0b,#fbbf24)"></div>
+            <div class="tat-kpi-label">⚠️ 超时标本数</div>
+            <div class="tat-kpi-value" id="tat-kpi-exceed">--<span>例</span></div>
+            <div class="tat-kpi-trend warn" id="tat-trend-exceed">↑ 较上期增加 2例</div>
+          </div>
+          <div class="tat-kpi">
+            <div class="tat-kpi-accent" style="background:linear-gradient(90deg,#10b981,#34d399)"></div>
+            <div class="tat-kpi-label">✅ 达标率</div>
+            <div class="tat-kpi-value" id="tat-kpi-rate">--<span>%</span></div>
+            <div class="tat-kpi-trend up" id="tat-trend-rate">↑ 较上期提升 1.2%</div>
+          </div>
+        </div>
+
+        <!-- Charts Row 1: 趋势曲线 + 饼图 -->
+        <div class="tat-charts-row">
+          <div class="tat-card">
+            <div class="tat-card-head">
+              <div class="tat-card-title">📈 TAT趋势曲线 <span class="tat-card-badge">按天</span></div>
+            </div>
+            <div class="tat-card-body">
+              <div class="tat-chart-wrap" style="height:220px">
+                <canvas id="tat-trend-chart"></canvas>
+              </div>
+            </div>
+          </div>
+          <div class="tat-card">
+            <div class="tat-card-head">
+              <div class="tat-card-title">🎯 达标分布</div>
+            </div>
+            <div class="tat-card-body" style="display:flex;align-items:center;justify-content:center;height:252px">
+              <canvas id="tat-pie-chart" style="max-width:200px;max-height:200px"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Charts Row 2: 项目条形图 + 超时预警 -->
+        <div class="tat-charts-row-2">
+          <div class="tat-card">
+            <div class="tat-card-head">
+              <div class="tat-card-title">🏥 重点项目TAT对比</div>
+              <div class="tat-card-badge" style="display:flex;gap:14px;font-size:11px">
+                <span style="color:#60a5fa">■ 实验前</span>
+                <span style="color:#a78bfa">■ 实验内</span>
+              </div>
+            </div>
+            <div class="tat-card-body">
+              <canvas id="tat-bar-chart" style="height:240px"></canvas>
+            </div>
+          </div>
+          <div class="tat-card">
+            <div class="tat-card-head">
+              <div class="tat-card-title">⚡ 实时超时预警</div>
+              <span id="tat-alert-count" style="font-size:11px;color:#f87171;background:rgba(239,68,68,.15);padding:2px 8px;border-radius:8px">0例超时</span>
+            </div>
+            <div class="tat-card-body" style="padding:8px">
+              <table class="tat-alert-table">
+                <thead>
+                  <tr>
+                    <th>标本号</th>
+                    <th>检验项目</th>
+                    <th>实验前TAT</th>
+                    <th>实验内TAT</th>
+                    <th>状态</th>
+                  </tr>
+                </thead>
+                <tbody id="tat-alert-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Row 3: 各项目进度条 + 雷达图 -->
+        <div class="tat-charts-row-2">
+          <div class="tat-card">
+            <div class="tat-card-head">
+              <div class="tat-card-title">📊 各项目实验前TAT达标进度</div>
+            </div>
+            <div class="tat-card-body" id="tat-bars-pre" style="padding:16px 20px"></div>
+          </div>
+          <div class="tat-card">
+            <div class="tat-card-head">
+              <div class="tat-card-title">🕸 TAT多维雷达图</div>
+            </div>
+            <div class="tat-card-body" style="display:flex;align-items:center;justify-content:center;height:280px">
+              <canvas id="tat-radar-chart" style="max-width:280px;max-height:280px"></canvas>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Export Page -->
+    <div class="page" id="page-export">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+        <div class="card">
+          <div class="card-header"><div class="card-title">🛡️ 安全自查表导出</div></div>
+          <div class="card-body">
+            <p style="font-size:13px;color:var(--text-muted);margin-bottom:20px">导出全部安全自查记录为CSV文件，可用Excel打开</p>
+            <div style="background:#f8fafc;border-radius:8px;padding:16px;margin-bottom:20px;font-size:13px">
+              <div style="font-weight:600;margin-bottom:8px">包含字段：</div>
+              <div style="color:var(--text-muted);line-height:1.8">
+                医院名称 · 组别 · 日期 · 环境安全 · 生物安全 · 医疗废物 · 消毒管理 · 实验室管理 · 消防安全 · 签名 · 状态
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;justify-content:space-between">
+              <span style="font-size:13px;color:var(--text-muted)">共 <strong id="export-safety-count">0</strong> 条记录</span>
+              <a href="/api/export/safety" class="btn btn-success">📥 下载安全自查CSV</a>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title">📝 报告更改记录导出</div></div>
+          <div class="card-body">
+            <p style="font-size:13px;color:var(--text-muted);margin-bottom:20px">导出全部报告更改记录为CSV文件，可用Excel打开</p>
+            <div style="background:#f8fafc;border-radius:8px;padding:16px;margin-bottom:20px;font-size:13px">
+              <div style="font-weight:600;margin-bottom:8px">包含字段：</div>
+              <div style="color:var(--text-muted);line-height:1.8">
+                报告名称 · 条码号 · 更改组别 · 更改原因 · 修改人 · 修改日期 · 审批意见 · 负责人签名 · 审批日期 · 附件 · 备注 · 状态
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;justify-content:space-between">
+              <span style="font-size:13px;color:var(--text-muted)">共 <strong id="export-report-count">0</strong> 条记录</span>
+              <a href="/api/export/report" class="btn btn-success">📥 下载报告更改CSV</a>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title">💧 纯水机电阻记录导出</div></div>
+          <div class="card-body">
+            <p style="font-size:13px;color:var(--text-muted);margin-bottom:20px">导出全部纯水机电阻记录为CSV文件，可用Excel打开</p>
+            <div style="background:#f8fafc;border-radius:8px;padding:16px;margin-bottom:20px;font-size:13px">
+              <div style="font-weight:600;margin-bottom:8px">包含字段：</div>
+              <div style="color:var(--text-muted);line-height:1.8">
+                医院名称 · 医院地址 · 文件编号 · 版本号 · 修订号 · 页码 · 组别 · 仪器编号 · 月份 · 日期 · 电阻数 · 记录人 · 备注 · 状态
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;justify-content:space-between">
+              <span style="font-size:13px;color:var(--text-muted)">共 <strong id="export-water-count">0</strong> 条记录</span>
+              <a href="/api/export/water" class="btn btn-success">📥 下载纯水机电阻CSV</a>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title">🗑️ 废物污物交接记录导出</div></div>
+          <div class="card-body">
+            <p style="font-size:13px;color:var(--text-muted);margin-bottom:20px">导出全部废物污物交接记录为CSV文件，可用Excel打开</p>
+            <div style="background:#f8fafc;border-radius:8px;padding:16px;margin-bottom:20px;font-size:13px">
+              <div style="font-weight:600;margin-bottom:8px">包含字段：</div>
+              <div style="color:var(--text-muted);line-height:1.8">
+                医院名称 · 医院地址 · 文件编号 · 版本号 · 修订号 · 页码 · 生效日期 · 组别 · 交接月份 · 序号 · 记录内容 · 废物/污物交接 · 科室交接人员 · 运送人员 · 交接时间 · 状态
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;justify-content:space-between">
+              <span style="font-size:13px;color:var(--text-muted)">共 <strong id="export-waste-count">0</strong> 条记录</span>
+              <a href="/api/export/waste" class="btn btn-success">📥 下载废物交接CSV</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</main>
+
+<!-- Edit Modals -->
+<div class="modal-overlay" id="modal-safety">
+  <div class="modal" style="width:960px">
+    <div class="modal-header">
+      <div class="modal-title">✏️ 编辑安全自查记录</div>
+      <button class="modal-close" onclick="closeModal('modal-safety')">✕</button>
+    </div>
+    <div class="modal-body">
+      <form id="editSafetyForm" onsubmit="updateSafety(event)">
+        <input type="hidden" name="id">
+        <div class="form-grid form-grid-4">
+          <div class="form-section"><span class="sec-icon">📋</span> 基本信息</div>
+          <div class="form-group span-2"><label>医院名称</label><input type="text" name="yi_yuan_ming_cheng"></div>
+          <div class="form-group span-2"><label>医院地址</label><input type="text" name="yi_yuan_di_zhi"></div>
+          <div class="form-group"><label>文件编号</label><input type="text" name="wen_jian_bian_hao"></div>
+          <div class="form-group"><label>版本号</label><input type="text" name="ban_ben_hao"></div>
+          <div class="form-group"><label>修订号</label><input type="text" name="xiu_ding_hao"></div>
+          <div class="form-group"><label>页码</label><input type="text" name="ye_ma"></div>
+          <div class="form-group"><label>生效日期</label><input type="date" name="sheng_xiao_ri_qi"></div>
+          <div class="form-group"><label>组别</label><input type="text" name="zu_bie"></div>
+          <div class="form-group"><label>日期</label><input type="date" name="ri_qi"></div>
+
+          <div class="form-section"><span class="sec-icon">🏢</span> 环境安全检查</div>
+          <div class="form-group"><label>通道状况</label><select name="tong_dao_zhuang_kuang"><option value="">--</option><option value="良好">良好</option><option value="一般">一般</option><option value="不合格">不合格</option></select></div>
+          <div class="form-group"><label>电容器状况</label><select name="dian_rong_qi_zhuang_kuang"><option value="">--</option><option value="正常">正常</option><option value="异常">异常</option></select></div>
+          <div class="form-group"><label>危险品状况</label><select name="wei_xian_pin_zhuang_kuang"><option value="">--</option><option value="无">无</option><option value="有">有</option></select></div>
+          <div class="form-group"><label>门窗水电状况</label><select name="men_chuang_shui_dian_zhuang_kuang"><option value="">--</option><option value="正常">正常</option><option value="异常">异常</option></select></div>
+          <div class="form-group"><label>消防设施状况</label><select name="xiao_fang_she_shi_zhuang_kuang"><option value="">--</option><option value="良好">良好</option><option value="一般">一般</option><option value="不合格">不合格</option></select></div>
+          <div class="form-group"><label>其他隐患状况</label><input type="text" name="qi_ta_yin_huan_zhuang_kuang"></div>
+
+          <div class="form-section"><span class="sec-icon">🦠</span> 生物安全检查</div>
+          <div class="form-group"><label>标本使用专用通道</label><select name="biao_ben_shi_yong_zhuan_yong_tong_dao"><option value="">--</option><option value="是">是</option><option value="否">否</option></select></div>
+          <div class="form-group"><label>外来人员进入管理</label><select name="wai_lai_ren_yuan_jin_ru_guan_li"><option value="">--</option><option value="是">是</option><option value="否">否</option></select></div>
+          <div class="form-group"><label>冰箱锁门管理</label><select name="shi_yan_shi_bing_xiang_suo_men_guan_li"><option value="">--</option><option value="是">是</option><option value="否">否</option></select></div>
+          <div class="form-group"><label>洗刷物品分类登记</label><select name="xi_shua_wu_pin_fen_lei_deng_ji"><option value="">--</option><option value="是">是</option><option value="否">否</option></select></div>
+          <div class="form-group"><label>微生物室废物处理</label><select name="lin_chuang_wei_sheng_wu_shi_fei_wu_chu_li"><option value="">--</option><option value="是">是</option><option value="否">否</option></select></div>
+          <div class="form-group"><label>进入实验室防护用品</label><select name="jin_ru_shi_yan_shi_fang_hu_yong_pin"><option value="">--</option><option value="是">是</option><option value="否">否</option></select></div>
+
+          <div class="form-section"><span class="sec-icon">🏥</span> 医疗废物管理</div>
+          <div class="form-group"><label>医疗废物分类收集</label><select name="yi_liao_fei_wu_fen_lei_shou_ji"><option value="">--</option><option value="是">是</option><option value="否">否</option></select></div>
+          <div class="form-group"><label>采指血一人一针一片</label><select name="cai_zhi_xue_yi_ren_yi_zhen_yi_pian"><option value="">--</option><option value="是">是</option><option value="否">否</option></select></div>
+          <div class="form-group"><label>无菌操作采指血</label><select name="wu_shi_cao_zuo_cai_zhi_xue"><option value="">--</option><option value="是">是</option><option value="否">否</option></select></div>
+
+          <div class="form-section"><span class="sec-icon">🧴</span> 消毒管理</div>
+          <div class="form-group"><label>储备物资在有效期内</label><select name="chu_bei_wu_zi_zai_you_xiao_qi_nei"><option value="">--</option><option value="是">是</option><option value="否">否</option></select></div>
+          <div class="form-group"><label>每日物表消毒</label><select name="mei_ri_wu_biao_xiao_du"><option value="">--</option><option value="是">是</option><option value="否">否</option></select></div>
+          <div class="form-group"><label>每月物表消毒检测</label><select name="mei_yue_wu_biao_xiao_du_jian_ce"><option value="">--</option><option value="是">是</option><option value="否">否</option></select></div>
+          <div class="form-group"><label>备有消毒防护物品</label><select name="bei_you_xiao_du_fang_hu_wu_pin"><option value="">--</option><option value="是">是</option><option value="否">否</option></select></div>
+
+          <div class="form-section"><span class="sec-icon">🔬</span> 实验室管理</div>
+          <div class="form-group"><label>合理使用生物安全柜</label><select name="he_li_shi_yong_sheng_wu_an_quan_gui"><option value="">--</option><option value="是">是</option><option value="否">否</option></select></div>
+          <div class="form-group"><label>实验室内无研究活动</label><select name="shi_yan_shi_nei_wu_yan_jiu_huo_dong"><option value="">--</option><option value="是">是</option><option value="否">否</option></select></div>
+          <div class="form-group"><label>实验室无无关物品</label><select name="shi_yan_shi_wu_wu_guan_wu_pin"><option value="">--</option><option value="是">是</option><option value="否">否</option></select></div>
+          <div class="form-group"><label>样品保管正确</label><select name="yang_pin_bao_guan_zheng_que"><option value="">--</option><option value="是">是</option><option value="否">否</option></select></div>
+          <div class="form-group"><label>检测用品清洁整齐</label><select name="jian_ce_yong_pin_qing_jie_zheng_qi"><option value="">--</option><option value="是">是</option><option value="否">否</option></select></div>
+          <div class="form-group"><label>无影响准确度行为</label><select name="wu_yin_xiang_zhun_que_du_xing_wei"><option value="">--</option><option value="是">是</option><option value="否">否</option></select></div>
+          <div class="form-group"><label>下班关窗锁门</label><select name="xia_ban_guan_chuang_suo_men"><option value="">--</option><option value="是">是</option><option value="否">否</option></select></div>
+
+          <div class="form-section"><span class="sec-icon">🧯</span> 消防安全</div>
+          <div class="form-group"><label>灭火器数量</label><input type="number" name="mie_huo_qi_shu_liang" min="0"></div>
+          <div class="form-group"><label>灭火器有效期</label><input type="text" name="mie_huo_qi_you_xiao_qi"></div>
+          <div class="form-group"><label>消火栓完好</label><select name="xiao_huo_shuan_wan_hao"><option value="">--</option><option value="是">是</option><option value="否">否</option></select></div>
+          <div class="form-group"><label>电力隐患</label><select name="dian_li_yin_huan"><option value="">--</option><option value="否">否</option><option value="是">是</option></select></div>
+
+          <div class="form-section"><span class="sec-icon">✍️</span> 签名与状态</div>
+          <div class="form-group"><label>签名</label><input type="text" name="qian_ming"></div>
+          <div class="form-group"><label>月检查签名</label><input type="text" name="yue_jian_cha_qian_ming"></div>
+          <div class="form-group"><label>状态</label><select name="zhuang_tai"><option value="1">有效</option><option value="0">无效</option></select></div>
+        </div>
+        <div class="form-actions" style="margin-top:16px">
+          <button type="button" class="btn btn-ghost" onclick="closeModal('modal-safety')">取消</button>
+          <button type="submit" class="btn btn-primary">保存修改</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Toast container -->
+<div class="toast-container" id="toasts"></div>
+
+<!-- Lixinji Modal -->
+<div class="modal" id="modal-lixinji" style="display:none; position:fixed; inset:0; z-index:1000; background:rgba(0,0,0,.6); align-items:center; justify-content:center;">
+  <div class="modal-box" style="max-width:640px">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-lixinji-title">编辑离心机保养记录</div>
+      <button class="modal-close" onclick="closeLixinjiModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="lixinji-edit-id">
+      <div class="form-grid">
+        <div class="form-group span-2"><label>医院名称</label><input type="text" id="lx-yi_yuan_ming_cheng"></div>
+        <div class="form-group span-2"><label>医院地址</label><input type="text" id="lx-yi_yuan_di_zhi"></div>
+        <div class="form-group"><label>文件编号</label><input type="text" id="lx-wen_jian_bian_hao"></div>
+        <div class="form-group"><label>版本号</label><input type="text" id="lx-ban_ben_hao"></div>
+        <div class="form-group"><label>修订号</label><input type="text" id="lx-xiu_ding_hao"></div>
+        <div class="form-group"><label>页码</label><input type="text" id="lx-ye_ma"></div>
+        <div class="form-group"><label>生效日期</label><input type="date" id="lx-sheng_xiao_ri_qi"></div>
+        <div class="form-group"><label>组别</label><input type="text" id="lx-zu_bie"></div>
+        <div class="form-group"><label>仪器名称</label><input type="text" id="lx-yi_qi_ming_cheng"></div>
+        <div class="form-group"><label>仪器编号</label><input type="text" id="lx-yi_qi_bian_hao"></div>
+        <div class="form-group"><label>日期（月中第几日）</label><input type="number" id="lx-ri_qi" min="1" max="31"></div>
+        <div class="form-group"><label>日维护</label>
+          <select id="lx-ri_wei_hu"><option value="">请选择</option><option value="✓">✓ 已完成</option><option value="×">× 未完成</option><option value="/">/ 不适用</option></select>
+        </div>
+        <div class="form-group"><label>周维护</label>
+          <select id="lx-zhou_wei_hu"><option value="">请选择</option><option value="✓">✓ 已完成</option><option value="×">× 未完成</option><option value="/">/ 不适用</option></select>
+        </div>
+        <div class="form-group"><label>月维护</label>
+          <select id="lx-yue_wei_hu"><option value="">请选择</option><option value="✓">✓ 已完成</option><option value="×">× 未完成</option><option value="/">/ 不适用</option></select>
+        </div>
+        <div class="form-group"><label>执行人</label><input type="text" id="lx-zhi_xing_ren"></div>
+        <div class="form-group"><label>状态</label>
+          <select id="lx-zhuang_tai"><option value="1">正常</option><option value="0">异常</option></select></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeLixinjiModal()">取消</button>
+      <button class="btn btn-primary" onclick="submitLixinji()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- Liushi Modal -->
+<div class="modal" id="modal-liushi" style="display:none; position:fixed; inset:0; z-index:1000; background:rgba(0,0,0,.6); align-items:center; justify-content:center;">
+  <div class="modal-box" style="max-width:720px">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-liushi-title">编辑流式细胞不合格标本记录</div>
+      <button class="modal-close" onclick="closeLiushiModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="liushi-edit-id">
+      <div class="form-grid">
+        <div class="form-section"><span class="sec-icon">📋</span> 基本信息</div>
+        <div class="form-group span-2"><label>医院名称</label><input type="text" id="ls-yi_yuan_ming_cheng"></div>
+        <div class="form-group span-2"><label>医院地址</label><input type="text" id="ls-yi_yuan_di_zhi"></div>
+        <div class="form-group"><label>文件编号</label><input type="text" id="ls-wen_jian_bian_hao"></div>
+        <div class="form-group"><label>版本号</label><input type="text" id="ls-ban_ben_hao"></div>
+        <div class="form-group"><label>修订号</label><input type="text" id="ls-xiu_ding_hao"></div>
+        <div class="form-group"><label>记录页码</label><input type="text" id="ls-ji_lu_ye_ma"></div>
+        <div class="form-group"><label>组别</label><input type="text" id="ls-zu_bie"></div>
+
+        <div class="form-section"><span class="sec-icon">🔬</span> 标本信息</div>
+        <div class="form-group"><label>日期</label><input type="date" id="ls-ri_qi"></div>
+        <div class="form-group"><label>时间</label><input type="datetime-local" id="ls-shi_jian"></div>
+        <div class="form-group"><label>科别</label><input type="text" id="ls-ke_bie"></div>
+        <div class="form-group"><label>姓名</label><input type="text" id="ls-xing_ming"></div>
+        <div class="form-group"><label>病案号</label><input type="text" id="ls-bing_an_hao"></div>
+        <div class="form-group span-2"><label>检验项目</label><input type="text" id="ls-jian_yan_xiang_mu"></div>
+        <div class="form-group"><label>标本标识</label><input type="text" id="ls-biao_ben_biao_shi"></div>
+        <div class="form-group"><label>标本类型</label><input type="text" id="ls-biao_ben_lei_xing"></div>
+        <div class="form-group span-2"><label>标本说明</label><input type="text" id="ls-biao_ben_shuo_ming"></div>
+
+        <div class="form-section"><span class="sec-icon">📝</span> 处理与意见</div>
+        <div class="form-group span-2"><label>处理过程</label><input type="text" id="ls-chu_li_guo_cheng"></div>
+        <div class="form-group"><label>联系人</label><input type="text" id="ls-lian_xi_ren"></div>
+        <div class="form-group span-2"><label>医生意见</label><input type="text" id="ls-yi_sheng_yi_jian"></div>
+        <div class="form-group span-2"><label>手写备注</label><input type="text" id="ls-shou_xie_bei_zhu"></div>
+        <div class="form-group"><label>手写日期</label><input type="text" id="ls-shou_xie_ri_qi"></div>
+        <div class="form-group"><label>手写时间</label><input type="text" id="ls-shou_xie_shi_jian"></div>
+
+        <div class="form-section"><span class="sec-icon">✍️</span> 记录信息</div>
+        <div class="form-group"><label>记录人</label><input type="text" id="ls-ji_lu_ren"></div>
+        <div class="form-group"><label>审核人</label><input type="text" id="ls-shen_he_ren"></div>
+        <div class="form-group"><label>状态</label>
+          <select id="ls-zhuang_tai"><option value="1">正常</option><option value="0">异常</option></select></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeLiushiModal()">取消</button>
+      <button class="btn btn-primary" onclick="submitLiushi()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- Shebei Modal -->
+<div class="modal" id="modal-shebei" style="display:none; position:fixed; inset:0; z-index:1000; background:rgba(0,0,0,.6); align-items:center; justify-content:center;">
+  <div class="modal-box" style="max-width:720px">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-shebei-title">编辑设备维护登记</div>
+      <button class="modal-close" onclick="closeShebeiModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="shebei-edit-id">
+      <div class="form-grid">
+        <div class="form-section"><span class="sec-icon">📋</span> 基本信息</div>
+        <div class="form-group span-2"><label>医院名称</label><input type="text" id="sb-yi_yuan_ming_cheng"></div>
+        <div class="form-group span-2"><label>医院地址</label><input type="text" id="sb-yi_yuan_di_zhi"></div>
+        <div class="form-group"><label>表格编号</label><input type="text" id="sb-biao_ge_bian_hao"></div>
+        <div class="form-group"><label>版本号</label><input type="text" id="sb-ban_ben_hao"></div>
+        <div class="form-group"><label>修订号</label><input type="text" id="sb-xiu_ding_hao"></div>
+        <div class="form-group"><label>页码</label><input type="text" id="sb-ye_ma"></div>
+        <div class="form-group"><label>生效日期</label><input type="date" id="sb-sheng_xiao_ri_qi"></div>
+        <div class="form-group"><label>组别</label><input type="text" id="sb-zu_bie"></div>
+
+        <div class="form-section"><span class="sec-icon">🔧</span> 维护信息</div>
+        <div class="form-group"><label>仪器名称</label><input type="text" id="sb-yi_qi_ming_cheng"></div>
+        <div class="form-group"><label>仪器编号</label><input type="text" id="sb-yi_qi_bian_hao"></div>
+        <div class="form-group"><label>维护日期</label><input type="date" id="sb-wei_hu_ri_qi"></div>
+        <div class="form-group"><label>日维护执行情况</label><input type="text" id="sb-ri_wei_hu_zhi_xing_qing_kuang"></div>
+        <div class="form-group"><label>日维护执行人</label><input type="text" id="sb-ri_wei_hu_zhi_xing_ren"></div>
+        <div class="form-group"><label>周维护执行情况</label><input type="text" id="sb-zhou_wei_hu_zhi_xing_qing_kuang"></div>
+        <div class="form-group"><label>周维护执行人</label><input type="text" id="sb-zhou_wei_hu_zhi_xing_ren"></div>
+        <div class="form-group"><label>月维护执行情况</label><input type="text" id="sb-yue_wei_hu_zhi_xing_qing_kuang"></div>
+        <div class="form-group"><label>月维护执行人</label><input type="text" id="sb-yue_wei_hu_zhi_xing_ren"></div>
+
+        <div class="form-section"><span class="sec-icon">📝</span> 其他信息</div>
+        <div class="form-group span-2"><label>备注</label><input type="text" id="sb-bei_zhu"></div>
+        <div class="form-group"><label>创建日期</label><input type="datetime-local" id="sb-chuang_jian_ri_qi"></div>
+        <div class="form-group"><label>状态</label>
+          <select id="sb-zhuang_tai"><option value="1">正常</option><option value="0">异常</option></select></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeShebeiModal()">取消</button>
+      <button class="btn btn-primary" onclick="submitShebei()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Report Modal -->
+<div class="modal-overlay" id="modal-report">
+  <div class="modal" style="width:960px">
+    <div class="modal-header">
+      <div class="modal-title">✏️ 编辑报告更改记录</div>
+      <button class="modal-close" onclick="closeModal('modal-report')">✕</button>
+    </div>
+    <div class="modal-body">
+      <form id="editReportForm" onsubmit="updateReport(event)">
+        <input type="hidden" name="id">
+        <div class="form-grid">
+          <div class="form-section"><span class="sec-icon">📋</span> 基本信息</div>
+          <div class="form-group span-2"><label>医院名称</label><input type="text" name="yi_yuan_ming_cheng"></div>
+          <div class="form-group span-2"><label>医院地址</label><input type="text" name="yi_yuan_di_zhi"></div>
+          <div class="form-group"><label>表格编号</label><input type="text" name="biao_ge_bian_hao"></div>
+          <div class="form-group"><label>版本号</label><input type="text" name="ban_ben_hao"></div>
+          <div class="form-group"><label>修订号</label><input type="text" name="xiu_ding_hao"></div>
+          <div class="form-group"><label>页码</label><input type="text" name="ye_ma"></div>
+          <div class="form-group"><label>生效日期</label><input type="date" name="sheng_xiao_ri_qi"></div>
+
+          <div class="form-section"><span class="sec-icon">📄</span> 报告信息</div>
+          <div class="form-group span-2"><label>报告名称</label><input type="text" name="bao_gao_ming_cheng"></div>
+          <div class="form-group"><label>条码号</label><input type="text" name="tiao_ma_hao"></div>
+          <div class="form-group"><label>要求更改组别</label><input type="text" name="yao_qiu_geng_gai_zu_bie"></div>
+
+          <div class="form-section"><span class="sec-icon">✏️</span> 更改信息</div>
+          <div class="form-group span-3"><label>更改原因</label><textarea name="geng_gai_yuan_yin"></textarea></div>
+          <div class="form-group"><label>修改记录人</label><input type="text" name="xiu_gai_ji_lu_ren"></div>
+          <div class="form-group"><label>修改日期</label><input type="date" name="xiu_gai_ri_qi"></div>
+
+          <div class="form-section"><span class="sec-icon">✅</span> 审批信息</div>
+          <div class="form-group span-2"><label>技术负责人审批意见</label><textarea name="ji_shu_fu_ze_ren_shen_pi_yi_jian"></textarea></div>
+          <div class="form-group"><label>技术负责人签名</label><input type="text" name="ji_shu_fu_ze_ren_qian_ming"></div>
+          <div class="form-group"><label>审批日期</label><input type="date" name="shen_pi_ri_qi"></div>
+
+          <div class="form-section"><span class="sec-icon">📎</span> 附件信息</div>
+          <div class="form-group"><label>附件1描述</label><input type="text" name="fu_jian1_miao_shu"></div>
+          <div class="form-group"><label>附件1份数</label><input type="number" name="fu_jiang1_fen_shu" min="0"></div>
+          <div class="form-group"><label>附件2描述</label><input type="text" name="fu_jian2_miao_shu"></div>
+          <div class="form-group"><label>附件2份数</label><input type="number" name="fu_jian2_fen_shu" min="0"></div>
+
+          <div class="form-section"><span class="sec-icon">📝</span> 备注</div>
+          <div class="form-group span-2"><label>备注</label><textarea name="bei_zhu"></textarea></div>
+          <div class="form-group"><label>状态</label><select name="zhuang_tai"><option value="1">有效</option><option value="0">无效</option></select></div>
+        </div>
+        <div class="form-actions" style="margin-top:16px">
+          <button type="button" class="btn btn-ghost" onclick="closeModal('modal-report')">取消</button>
+          <button type="submit" class="btn btn-primary">保存修改</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-water">
+  <div class="modal" style="width:960px">
+    <div class="modal-header">
+      <div class="modal-title">✏️ 编辑纯水机电阻记录</div>
+      <button class="modal-close" onclick="closeModal('modal-water')">✕</button>
+    </div>
+    <div class="modal-body">
+      <form id="editWaterForm" onsubmit="updateWater(event)">
+        <input type="hidden" name="id">
+        <div class="form-grid">
+          <div class="form-section"><span class="sec-icon">📋</span> 基本信息</div>
+          <div class="form-group span-2"><label>医院名称</label><input type="text" name="yi_yuan_ming_cheng"></div>
+          <div class="form-group span-2"><label>医院地址</label><input type="text" name="yi_yuan_di_zhi"></div>
+          <div class="form-group"><label>文件编号</label><input type="text" name="wen_jian_bian_hao"></div>
+          <div class="form-group"><label>版本号</label><input type="text" name="ban_ben_hao"></div>
+          <div class="form-group"><label>修订号</label><input type="text" name="xiu_ding_hao"></div>
+          <div class="form-group"><label>页码</label><input type="text" name="ye_ma"></div>
+          <div class="form-group"><label>组别</label><input type="text" name="zu_bie"></div>
+          <div class="form-group"><label>仪器编号</label><input type="text" name="yi_qi_bian_hao"></div>
+          <div class="form-group"><label>月份</label><input type="text" name="yue_fen"></div>
+
+          <div class="form-section"><span class="sec-icon">📊</span> 第一次测量</div>
+          <div class="form-group"><label>日期1</label><input type="number" name="ri_qi_1" min="1" max="31"></div>
+          <div class="form-group"><label>电阻数1(MΩ·cm)</label><input type="text" name="dian_zu_shu_1"></div>
+          <div class="form-group"><label>记录人1</label><input type="text" name="ji_lu_ren_1"></div>
+          <div class="form-group"><label>备注1</label><input type="text" name="bei_zhu_1"></div>
+
+          <div class="form-section"><span class="sec-icon">📊</span> 第二次测量</div>
+          <div class="form-group"><label>日期2</label><input type="number" name="ri_qi_2" min="1" max="31"></div>
+          <div class="form-group"><label>电阻数2(MΩ·cm)</label><input type="text" name="dian_zu_shu_2"></div>
+          <div class="form-group"><label>记录人2</label><input type="text" name="ji_lu_ren_2"></div>
+          <div class="form-group"><label>备注2</label><input type="text" name="bei_zhu_2"></div>
+
+          <div class="form-section"><span class="sec-icon">📝</span> 状态</div>
+          <div class="form-group"><label>状态</label><select name="zhuang_tai"><option value="1">有效</option><option value="0">无效</option></select></div>
+        </div>
+        <div class="form-actions" style="margin-top:16px">
+          <button type="button" class="btn btn-ghost" onclick="closeModal('modal-water')">取消</button>
+          <button type="submit" class="btn btn-primary">保存修改</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-waste">
+  <div class="modal" style="width:960px">
+    <div class="modal-header">
+      <div class="modal-title">✏️ 编辑废物污物交接记录</div>
+      <button class="modal-close" onclick="closeModal('modal-waste')">✕</button>
+    </div>
+    <div class="modal-body">
+      <form id="editWasteForm" onsubmit="updateWaste(event)">
+        <input type="hidden" name="id">
+        <div class="form-grid">
+          <div class="form-section"><span class="sec-icon">📋</span> 基本信息</div>
+          <div class="form-group span-2"><label>医院名称</label><input type="text" name="yi_yuan_ming_cheng"></div>
+          <div class="form-group span-2"><label>医院地址</label><input type="text" name="yi_yuan_di_zhi"></div>
+          <div class="form-group"><label>文件编号</label><input type="text" name="wen_jian_bian_hao"></div>
+          <div class="form-group"><label>版本号</label><input type="text" name="ban_ben_hao"></div>
+          <div class="form-group"><label>修订号</label><input type="text" name="xiu_ding_hao"></div>
+          <div class="form-group"><label>页码</label><input type="text" name="ye_ma"></div>
+          <div class="form-group"><label>生效日期</label><input type="date" name="sheng_xiao_ri_qi"></div>
+          <div class="form-group"><label>组别</label><input type="text" name="zu_bie"></div>
+          <div class="form-group"><label>交接月份</label><input type="text" name="jiao_jie_yue_fen"></div>
+          <div class="form-group"><label>序号</label><input type="number" name="xu_hao" min="1"></div>
+
+          <div class="form-section"><span class="sec-icon">🗑️</span> 交接内容</div>
+          <div class="form-group span-2"><label>记录内容</label><input type="text" name="ji_lu_nei_rong"></div>
+          <div class="form-group span-2"><label>废物/污物交接</label><input type="text" name="fei_wu_wu_jiao_jie"></div>
+          <div class="form-group"><label>科室交接人员</label><input type="text" name="ke_shi_jiao_jie_ren_yuan"></div>
+          <div class="form-group"><label>废物/污物运送人员</label><input type="text" name="fei_wu_wu_yun_song_ren_yuan"></div>
+          <div class="form-group"><label>交接时间</label><input type="datetime-local" name="jiao_jie_shi_jian"></div>
+
+          <div class="form-section"><span class="sec-icon">📝</span> 状态</div>
+          <div class="form-group"><label>状态</label><select name="zhuang_tai"><option value="1">有效</option><option value="0">无效</option></select></div>
+        </div>
+        <div class="form-actions" style="margin-top:16px">
+          <button type="button" class="btn btn-ghost" onclick="closeModal('modal-waste')">取消</button>
+          <button type="submit" class="btn btn-primary">保存修改</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+<script>
+const API = '';
+
+// 全局 fetch 包装：检测 401 自动跳转登录
+const _nativeFetch = window.fetch;
+window.fetch = function(url, options = {}) {
+  // 确保所有同源请求携带 cookie
+  if (url.startsWith('/') || url.startsWith(window.location.origin)) {
+    options.credentials = options.credentials || 'same-origin';
+  }
+  return _nativeFetch(url, options).then(function(res) {
+    if (res.status === 401) {
+      showLogin();
+    }
+    return res;
+  });
+};
+
+// ═══════════════════════════════════════════════════════
+//  用户登录 / 会话管理
+// ═══════════════════════════════════════════════════════
+let _currentUser = null;
+
+// 页面加载时检查会话
+(async function checkSession() {
+  try {
+    const res = await fetch('/api/session', { credentials: 'same-origin' });
+    if (res.ok) {
+      _currentUser = await res.json();
+      onLoginSuccess(_currentUser);
+    } else {
+      showLogin();
+    }
+  } catch (e) {
+    // 服务器未就绪，稍后重试
+    setTimeout(checkSession, 2000);
+  }
+})();
+
+function showLogin() {
+  document.getElementById('login-overlay').classList.remove('hidden');
+  document.getElementById('login-username').focus();
+}
+
+function hideLogin() {
+  document.getElementById('login-overlay').classList.add('hidden');
+}
+
+function onLoginSuccess(user) {
+  _currentUser = user;
+  hideLogin();
+  // 更新侧边栏用户信息
+  const nameEl = document.getElementById('sidebar-uname');
+  const avatarEl = document.getElementById('sidebar-avatar');
+  if (nameEl) nameEl.textContent = user.displayName || user.username;
+  if (avatarEl) avatarEl.textContent = (user.displayName || user.username).charAt(0);
+  // 默认加载数据总览
+  showPage('dashboard');
+}
+
+async function doLogin() {
+  const username = document.getElementById('login-username').value.trim();
+  const password = document.getElementById('login-password').value;
+  const errEl = document.getElementById('login-error');
+  const btnEl = document.getElementById('login-btn');
+
+  if (!username || !password) {
+    errEl.textContent = '请输入用户名和密码';
+    return;
+  }
+
+  btnEl.disabled = true;
+  btnEl.textContent = '登录中...';
+  errEl.textContent = '';
+
+  try {
+    const res = await fetch('/api/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'same-origin',
+      body: JSON.stringify({ username, password }),
+    });
+    const data = await res.json();
+    if (res.ok) {
+      onLoginSuccess(data);
+    } else {
+      errEl.textContent = data.error || '登录失败';
+    }
+  } catch (e) {
+    errEl.textContent = '网络错误，请检查服务是否启动';
+  } finally {
+    btnEl.disabled = false;
+    btnEl.textContent = '登 录';
+  }
+}
+
+// 回车键提交登录
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Enter' && !document.getElementById('login-overlay').classList.contains('hidden')) {
+    doLogin();
+  }
+});
+
+async function doLogout() {
+  try {
+    await fetch('/api/logout', { method: 'POST', credentials: 'same-origin' });
+  } catch (e) {}
+  _currentUser = null;
+  showLogin();
+  // 清空用户信息
+  document.getElementById('sidebar-uname').textContent = '未登录';
+  document.getElementById('sidebar-avatar').textContent = '?';
+  // 清空密码框
+  document.getElementById('login-password').value = '';
+}
+
+// ---- Utilities ----
+function toast(msg, type = 'success') {
+  const t = document.createElement('div');
+  t.className = `toast ${type}`;
+  t.innerHTML = `<span>${type === 'success' ? '✅' : type === 'error' ? '❌' : 'ℹ️'}</span> ${msg}`;
+  document.getElementById('toasts').appendChild(t);
+  setTimeout(() => t.remove(), 3000);
+}
+
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.menu-item').forEach(m => m.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  document.querySelector(`[data-page="${name}"]`).classList.add('active');
+  const titles = { dashboard: '数据总览', safety: '安全自查表管理', report: '报告更改记录管理', water: '纯水机电阻记录管理', waste: '废物污物交接记录管理', lixinji: '离心机保养记录管理', liushi: '不合格标本记录管理', shebei: '设备维护登记表管理', tat: 'TAT周转时间监控中心', export: '数据导出' };
+  document.getElementById('page-title').textContent = titles[name] || name;
+  if (name === 'dashboard') refreshDashboard();
+  if (name === 'safety') loadSafety();
+  if (name === 'report') loadReport();
+  if (name === 'water') loadWater();
+  if (name === 'waste') loadWaste();
+  if (name === 'tat') initTat();
+    if (name === 'lixinji') loadLixinji();
+    if (name === 'liushi') loadLiushi();
+    if (name === 'shebei') loadShebei();
+    if (name === 'export') refreshExportCounts();
+}
+
+function toggleForm(id) {
+  const el = document.getElementById(id);
+  el.style.display = el.style.display === 'none' ? '' : 'none';
+}
+
+function openModal(id) { document.getElementById(id).classList.add('active'); }
+function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+
+function formToObj(form) {
+  const data = {};
+  new FormData(form).forEach((v, k) => { data[k] = v; });
+  return data;
+}
+
+function fillForm(form, data) {
+  Object.entries(data).forEach(([k, v]) => {
+    const el = form.elements[k];
+    if (el) el.value = v || '';
+  });
+}
+
+// ---- Dashboard ----
+async function refreshDashboard() {
+  const [sRes, rRes, wRes, wtRes] = await Promise.all([fetch(`${API}/api/safety`), fetch(`${API}/api/report`), fetch(`${API}/api/water`), fetch(`${API}/api/waste`)]);
+  const safetyData = await sRes.json();
+  const reportData = await rRes.json();
+  const waterData = await wRes.json();
+  const wasteData = await wtRes.json();
+  document.getElementById('stat-safety-total').textContent = safetyData.length;
+  document.getElementById('stat-report-total').textContent = reportData.length;
+  document.getElementById('stat-water-total').textContent = waterData.length;
+  document.getElementById('stat-waste-total').textContent = wasteData.length;
+  fetch('/api/lixinji').then(function(r){return r.json();}).then(function(d){ document.getElementById('stat-lixinji-total').textContent = d.length; }).catch(function(){});
+  fetch('/api/liushi').then(function(r){return r.json();}).then(function(d){ document.getElementById('stat-liushi-total').textContent = d.length; }).catch(function(){});
+  fetch('/api/shebei').then(function(r){return r.json();}).then(function(d){ document.getElementById('stat-shebei-total').textContent = d.length; }).catch(function(){});
+
+  // Recent Safety
+  const rsEl = document.getElementById('recent-safety');
+  if (safetyData.length) {
+    rsEl.innerHTML = safetyData.slice(0, 5).map(r => `
+      <li class="recent-item">
+        <div>
+          <div class="recent-title">${r.yi_yuan_ming_cheng || '-'} · ${r.zu_bie || '-'}</div>
+          <div class="recent-meta">${safetyDateFmt(r.ri_qi)} · ${r.qian_ming || '-'}</div>
+        </div>
+        ${safetyStatusBadge(r.zhuang_tai)}
+      </li>
+    `).join('');
+  } else {
+    rsEl.innerHTML = '<div class="empty-state"><div class="empty-icon">🛡️</div><p>暂无安全自查记录</p></div>';
+  }
+
+  // Recent Report
+  const rrEl = document.getElementById('recent-report');
+  if (reportData.length) {
+    rrEl.innerHTML = reportData.slice(0, 5).map(r => `
+      <li class="recent-item">
+        <div>
+          <div class="recent-title">${r.bao_gao_ming_cheng || '-'}</div>
+          <div class="recent-meta">${safetyDateFmt(r.xiu_gai_ri_qi)} · ${r.xiu_gai_ji_lu_ren || '-'}</div>
+        </div>
+        ${safetyStatusBadge(r.zhuang_tai)}
+      </li>
+    `).join('');
+  } else {
+    rrEl.innerHTML = '<div class="empty-state"><div class="empty-icon">📝</div><p>暂无报告更改记录</p></div>';
+  }
+
+  // Recent Water
+  const rwEl = document.getElementById('recent-water');
+  if (waterData.length) {
+    rwEl.innerHTML = waterData.slice(0, 5).map(r => `
+      <li class="recent-item">
+        <div>
+          <div class="recent-title">${r.zu_bie || '-'} · ${r.yi_qi_bian_hao || '-'}</div>
+          <div class="recent-meta">${r.yue_fen || '-'} · ${r.ji_lu_ren_1 || '-'}</div>
+        </div>
+        ${safetyStatusBadge(r.zhuang_tai)}
+      </li>
+    `).join('');
+  } else {
+    rwEl.innerHTML = '<div class="empty-state"><div class="empty-icon">💧</div><p>暂无纯水机电阻记录</p></div>';
+  }
+
+  // Recent Waste
+  const rwtEl = document.getElementById('recent-waste');
+  if (wasteData.length) {
+    rwtEl.innerHTML = wasteData.slice(0, 5).map(r => `
+      <li class="recent-item">
+        <div>
+          <div class="recent-title">${r.zu_bie || '-'} · ${r.jiao_jie_yue_fen || '-'}</div>
+          <div class="recent-meta">${r.ji_lu_nei_rong || '-'} · ${r.ke_shi_jiao_jie_ren_yuan || '-'}</div>
+        </div>
+        ${safetyStatusBadge(r.zhuang_tai)}
+      </li>
+    `).join('');
+  } else {
+    rwtEl.innerHTML = '<div class="empty-state"><div class="empty-icon">🗑️</div><p>暂无废物污物交接记录</p></div>';
+  }
+}
+
+async function refreshExportCounts() {
+  const [sRes, rRes, wRes, wtRes] = await Promise.all([fetch(`${API}/api/safety`), fetch(`${API}/api/report`), fetch(`${API}/api/water`), fetch(`${API}/api/waste`)]);
+  const safetyData = await sRes.json();
+  const reportData = await rRes.json();
+  const waterData = await wRes.json();
+  const wasteData = await wtRes.json();
+  document.getElementById('export-safety-count').textContent = safetyData.length;
+  document.getElementById('export-report-count').textContent = reportData.length;
+  document.getElementById('export-water-count').textContent = waterData.length;
+  document.getElementById('export-waste-count').textContent = wasteData.length;
+}
+
+// ---- Menu ----
+document.querySelectorAll('.menu-item').forEach(item => {
+  item.addEventListener('click', () => showPage(item.dataset.page));
+});
+
+// ---- Clock ----
+function updateClock() {
+  document.getElementById('current-time').textContent = new Date().toLocaleString('zh-CN', { hour12: false });
+}
+updateClock();
+setInterval(updateClock, 1000);
+
+// ---- Today default ----
+const today = new Date().toISOString().split('T')[0];
+document.querySelectorAll('input[type="date"]').forEach(el => { if (!el.value) el.value = today; });
+
+// ---- Safety Self-Inspection ----
+let allSafety = [];
+
+function safetyStatusBadge(s) {
+  return s === 1 || s === '1'
+    ? '<span class="status-badge status-pass">有效</span>'
+    : '<span class="status-badge status-fail">无效</span>';
+}
+
+function safetyDateFmt(d) {
+  if (!d) return '-';
+  try { return new Date(d).toISOString().split('T')[0]; } catch(e) { return d; }
+}
+
+async function loadSafety(q = '') {
+  const res = await fetch(`${API}/api/safety?q=${encodeURIComponent(q)}`);
+  allSafety = await res.json();
+  renderSafety(allSafety);
+}
+
+function renderSafety(data) {
+  const tbody = document.getElementById('safety-tbody');
+  const empty = document.getElementById('safety-empty');
+  if (!data.length) {
+    tbody.innerHTML = '';
+    empty.style.display = '';
+    return;
+  }
+  empty.style.display = 'none';
+  tbody.innerHTML = data.map(r => `
+    <tr>
+      <td><input type="checkbox" class="safety-row-check" value="${r.id}" onchange="updateSafetyPrintBtn()"></td>
+      <td>${r.id}</td>
+      <td style="max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${r.yi_yuan_ming_cheng || ''}"><strong>${r.yi_yuan_ming_cheng || '-'}</strong></td>
+      <td>${r.zu_bie || '-'}</td>
+      <td>${safetyDateFmt(r.ri_qi)}</td>
+      <td>${r.tong_dao_zhuang_kuang || '-'}</td>
+      <td>${r.xiao_fang_she_shi_zhuang_kuang || '-'}</td>
+      <td>${r.qian_ming || '-'}</td>
+      <td>${safetyStatusBadge(r.zhuang_tai)}</td>
+      <td>
+        <div class="td-actions">
+          <button class="btn btn-sm btn-outline" onclick="editSafety(${r.id})">编辑</button>
+          <button class="btn btn-sm btn-danger" onclick="deleteSafety(${r.id})">删除</button>
+          <button class="btn btn-sm btn-info" onclick="printSafety(${r.id})" title="生成制式表格PDF并打印">🖨️</button>
+        </div>
+      </td>
+    </tr>
+  `).join('');
+  updateSafetyPrintBtn();
+}
+
+function searchSafety(q) { loadSafety(q); }
+
+// ── 打印功能 ────────────────────────────────────────────
+function updateSafetyPrintBtn() {
+  const checked = document.querySelectorAll('.safety-row-check:checked');
+  const btn = document.getElementById('btn-print-safety');
+  if (btn) btn.disabled = checked.length === 0;
+}
+
+function toggleAllSafety(checked) {
+  document.querySelectorAll('.safety-row-check').forEach(cb => cb.checked = checked);
+  updateSafetyPrintBtn();
+}
+
+function printSafety(id) {
+  // 在新窗口打开PDF，浏览器自带打印功能
+  const pdfUrl = `${API}/api/print/safety/${id}`;
+  const w = window.open(pdfUrl, '_blank');
+  if (!w) toast('请允许弹出窗口以查看PDF', 'error');
+}
+
+function printSafetySelected() {
+  const checked = document.querySelectorAll('.safety-row-check:checked');
+  if (!checked.length) { toast('请先勾选要打印的记录', 'error'); return; }
+  // 对每条选中记录分别打开PDF
+  for (const cb of checked) {
+    const id = cb.value;
+    const pdfUrl = `${API}/api/print/safety/${id}`;
+    window.open(pdfUrl, '_blank');
+  }
+  toast(`正在生成 ${checked.length} 份PDF，请在弹出窗口中查看/打印`);
+}
+
+async function submitSafety(e) {
+  e.preventDefault();
+  const data = formToObj(e.target);
+  const res = await fetch(`${API}/api/safety`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+  if (res.ok) {
+    toast('安全自查记录已保存！');
+    e.target.reset();
+    // 重新设置默认日期
+    const today = new Date().toISOString().split('T')[0];
+    e.target.elements['ri_qi'].value = today;
+    e.target.elements['sheng_xiao_ri_qi'].value = today;
+    loadSafety();
+    refreshDashboard();
+  } else {
+    const err = await res.json();
+    toast('保存失败: ' + (err.error || ''), 'error');
+  }
+}
+
+async function deleteSafety(id) {
+  if (!confirm('确定删除此安全自查记录？')) return;
+  try {
+    const res = await fetch(`${API}/api/safety/${id}`, { method: 'DELETE' });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      toast('删除失败: ' + (err.error || res.statusText), 'error');
+      return;
+    }
+    toast('已删除');
+    loadSafety();
+    refreshDashboard();
+  } catch (e) {
+    toast('网络错误: ' + e.message, 'error');
+  }
+}
+
+async function editSafety(id) {
+  const r = allSafety.find(x => x.id === id);
+  if (!r) return;
+  const form = document.getElementById('editSafetyForm');
+  fillForm(form, r);
+  // 处理日期格式
+  ['sheng_xiao_ri_qi', 'ri_qi'].forEach(f => {
+    const el = form.elements[f];
+    if (el && r[f]) {
+      try { el.value = new Date(r[f]).toISOString().split('T')[0]; } catch(e) {}
+    }
+  });
+  openModal('modal-safety');
+}
+
+async function updateSafety(e) {
+  e.preventDefault();
+  const data = formToObj(e.target);
+  const id = data.id;
+  delete data.id;
+  const res = await fetch(`${API}/api/safety/${id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+  if (res.ok) {
+    toast('修改已保存');
+    closeModal('modal-safety');
+    loadSafety();
+  } else {
+    const err = await res.json();
+    toast('保存失败: ' + (err.error || ''), 'error');
+  }
+}
+
+// ---- Report Change Records ----
+let allReport = [];
+
+async function loadReport(q = '') {
+  const res = await fetch(`${API}/api/report?q=${encodeURIComponent(q)}`);
+  allReport = await res.json();
+  renderReport(allReport);
+}
+
+function renderReport(data) {
+  const tbody = document.getElementById('report-tbody');
+  const empty = document.getElementById('report-empty');
+  if (!data.length) {
+    tbody.innerHTML = '';
+    empty.style.display = '';
+    return;
+  }
+  empty.style.display = 'none';
+  tbody.innerHTML = data.map(r => `
+    <tr>
+      <td>${r.id}</td>
+      <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${r.bao_gao_ming_cheng || ''}"><strong>${r.bao_gao_ming_cheng || '-'}</strong></td>
+      <td>${r.tiao_ma_hao || '-'}</td>
+      <td>${r.yao_qiu_geng_gai_zu_bie || '-'}</td>
+      <td>${r.xiu_gai_ji_lu_ren || '-'}</td>
+      <td>${safetyDateFmt(r.xiu_gai_ri_qi)}</td>
+      <td>${r.ji_shu_fu_ze_ren_qian_ming || '-'}</td>
+      <td>${safetyStatusBadge(r.zhuang_tai)}</td>
+      <td>
+        <div class="td-actions">
+          <button class="btn btn-sm btn-outline" onclick="editReport(${r.id})">编辑</button>
+          <button class="btn btn-sm btn-danger" onclick="deleteReport(${r.id})">删除</button>
+        </div>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function searchReport(q) { loadReport(q); }
+
+async function submitReport(e) {
+  e.preventDefault();
+  const data = formToObj(e.target);
+  const res = await fetch(`${API}/api/report`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+  if (res.ok) {
+    toast('报告更改记录已保存！');
+    e.target.reset();
+    const today = new Date().toISOString().split('T')[0];
+    e.target.elements['xiu_gai_ri_qi'].value = today;
+    e.target.elements['sheng_xiao_ri_qi'].value = today;
+    loadReport();
+    refreshDashboard();
+  } else {
+    const err = await res.json();
+    toast('保存失败: ' + (err.error || ''), 'error');
+  }
+}
+
+async function deleteReport(id) {
+  if (!confirm('确定删除此报告更改记录？')) return;
+  try {
+    const res = await fetch(`${API}/api/report/${id}`, { method: 'DELETE' });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      toast('删除失败: ' + (err.error || res.statusText), 'error');
+      return;
+    }
+    toast('已删除');
+    loadReport();
+    refreshDashboard();
+  } catch (e) {
+    toast('网络错误: ' + e.message, 'error');
+  }
+}
+
+async function editReport(id) {
+  const r = allReport.find(x => x.id === id);
+  if (!r) return;
+  const form = document.getElementById('editReportForm');
+  fillForm(form, r);
+  ['sheng_xiao_ri_qi', 'xiu_gai_ri_qi', 'shen_pi_ri_qi'].forEach(f => {
+    const el = form.elements[f];
+    if (el && r[f]) {
+      try { el.value = new Date(r[f]).toISOString().split('T')[0]; } catch(e) {}
+    }
+  });
+  openModal('modal-report');
+}
+
+async function updateReport(e) {
+  e.preventDefault();
+  const data = formToObj(e.target);
+  const id = data.id;
+  delete data.id;
+  const res = await fetch(`${API}/api/report/${id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+  if (res.ok) {
+    toast('修改已保存');
+    closeModal('modal-report');
+    loadReport();
+  } else {
+    const err = await res.json();
+    toast('保存失败: ' + (err.error || ''), 'error');
+  }
+}
+
+// ---- Water Resistance ----
+let allWater = [];
+
+async function loadWater(q = '') {
+  const res = await fetch(`${API}/api/water?q=${encodeURIComponent(q)}`);
+  allWater = await res.json();
+  renderWater(allWater);
+}
+
+function renderWater(data) {
+  const tbody = document.getElementById('water-tbody');
+  const empty = document.getElementById('water-empty');
+  if (!data.length) {
+    tbody.innerHTML = '';
+    empty.style.display = '';
+    return;
+  }
+  empty.style.display = 'none';
+  tbody.innerHTML = data.map(r => `
+    <tr>
+      <td>${r.id}</td>
+      <td>${r.zu_bie || '-'}</td>
+      <td>${r.yi_qi_bian_hao || '-'}</td>
+      <td>${r.yue_fen || '-'}</td>
+      <td>${r.ri_qi_1 != null ? r.ri_qi_1 : '-'}</td>
+      <td>${r.dian_zu_shu_1 || '-'}</td>
+      <td>${r.ji_lu_ren_1 || '-'}</td>
+      <td>${r.ri_qi_2 != null ? r.ri_qi_2 : '-'}</td>
+      <td>${r.dian_zu_shu_2 || '-'}</td>
+      <td>${r.ji_lu_ren_2 || '-'}</td>
+      <td>${safetyStatusBadge(r.zhuang_tai)}</td>
+      <td>
+        <div class="td-actions">
+          <button class="btn btn-sm btn-outline" onclick="editWater(${r.id})">编辑</button>
+          <button class="btn btn-sm btn-danger" onclick="deleteWater(${r.id})">删除</button>
+        </div>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function searchWater(q) { loadWater(q); }
+
+async function submitWater(e) {
+  e.preventDefault();
+  const data = formToObj(e.target);
+  const res = await fetch(`${API}/api/water`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+  if (res.ok) {
+    toast('纯水机电阻记录已保存！');
+    e.target.reset();
+    loadWater();
+    refreshDashboard();
+  } else {
+    const err = await res.json();
+    toast('保存失败: ' + (err.error || ''), 'error');
+  }
+}
+
+async function deleteWater(id) {
+  if (!confirm('确定删除此纯水机电阻记录？')) return;
+  try {
+    const res = await fetch(`${API}/api/water/${id}`, { method: 'DELETE' });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      toast('删除失败: ' + (err.error || res.statusText), 'error');
+      return;
+    }
+    toast('已删除');
+    loadWater();
+    refreshDashboard();
+  } catch (e) {
+    toast('网络错误: ' + e.message, 'error');
+  }
+}
+
+async function editWater(id) {
+  const r = allWater.find(x => x.id === id);
+  if (!r) return;
+  const form = document.getElementById('editWaterForm');
+  fillForm(form, r);
+  openModal('modal-water');
+}
+
+async function updateWater(e) {
+  e.preventDefault();
+  const data = formToObj(e.target);
+  const id = data.id;
+  delete data.id;
+  const res = await fetch(`${API}/api/water/${id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+  if (res.ok) {
+    toast('修改已保存');
+    closeModal('modal-water');
+    loadWater();
+  } else {
+    const err = await res.json();
+    toast('保存失败: ' + (err.error || ''), 'error');
+  }
+}
+
+// ---- Waste Handover ----
+let allWaste = [];
+
+async function loadWaste(q = '') {
+  const res = await fetch(`${API}/api/waste?q=${encodeURIComponent(q)}`);
+  allWaste = await res.json();
+  renderWaste(allWaste);
+}
+
+function renderWaste(data) {
+  const tbody = document.getElementById('waste-tbody');
+  const empty = document.getElementById('waste-empty');
+  if (!data.length) {
+    tbody.innerHTML = '';
+    empty.style.display = '';
+    return;
+  }
+  empty.style.display = 'none';
+  tbody.innerHTML = data.map(r => {
+    const jjTime = r.jiao_jie_shi_jian ? new Date(r.jiao_jie_shi_jian).toLocaleString('zh-CN') : '-';
+    return `
+    <tr>
+      <td>${r.id}</td>
+      <td>${r.zu_bie || '-'}</td>
+      <td>${r.jiao_jie_yue_fen || '-'}</td>
+      <td>${r.xu_hao != null ? r.xu_hao : '-'}</td>
+      <td>${r.ji_lu_nei_rong || '-'}</td>
+      <td>${r.fei_wu_wu_jiao_jie || '-'}</td>
+      <td>${r.ke_shi_jiao_jie_ren_yuan || '-'}</td>
+      <td>${r.fei_wu_wu_yun_song_ren_yuan || '-'}</td>
+      <td>${jjTime}</td>
+      <td>${safetyStatusBadge(r.zhuang_tai)}</td>
+      <td>
+        <div class="td-actions">
+          <button class="btn btn-sm btn-outline" onclick="editWaste(${r.id})">编辑</button>
+          <button class="btn btn-sm btn-danger" onclick="deleteWaste(${r.id})">删除</button>
+        </div>
+      </td>
+    </tr>
+  `}).join('');
+}
+
+function searchWaste(q) { loadWaste(q); }
+
+async function submitWaste(e) {
+  e.preventDefault();
+  const data = formToObj(e.target);
+  const res = await fetch(`${API}/api/waste`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+  if (res.ok) {
+    toast('废物污物交接记录已保存！');
+    e.target.reset();
+    loadWaste();
+    refreshDashboard();
+  } else {
+    const err = await res.json();
+    toast('保存失败: ' + (err.error || ''), 'error');
+  }
+}
+
+async function deleteWaste(id) {
+  if (!confirm('确定删除此废物污物交接记录？')) return;
+  try {
+    const res = await fetch(`${API}/api/waste/${id}`, { method: 'DELETE' });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      toast('删除失败: ' + (err.error || res.statusText), 'error');
+      return;
+    }
+    toast('已删除');
+    loadWaste();
+    refreshDashboard();
+  } catch (e) {
+    toast('网络错误: ' + e.message, 'error');
+  }
+}
+
+async function editWaste(id) {
+  const r = allWaste.find(x => x.id === id);
+  if (!r) return;
+  const form = document.getElementById('editWasteForm');
+  // 处理 datetime 字段格式为 datetime-local 所需格式
+  const data = Object.assign({}, r);
+  if (data.jiao_jie_shi_jian) {
+    const d = new Date(data.jiao_jie_shi_jian);
+    data.jiao_jie_shi_jian = d.toISOString().slice(0, 16);
+  }
+  if (data.sheng_xiao_ri_qi) {
+    const d = new Date(data.sheng_xiao_ri_qi);
+    data.sheng_xiao_ri_qi = d.toISOString().slice(0, 10);
+  }
+  fillForm(form, data);
+  openModal('modal-waste');
+}
+
+async function updateWaste(e) {
+  e.preventDefault();
+  const data = formToObj(e.target);
+  const id = data.id;
+  delete data.id;
+  const res = await fetch(`${API}/api/waste/${id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+  if (res.ok) {
+    toast('修改已保存');
+    closeModal('modal-waste');
+    loadWaste();
+  } else {
+    const err = await res.json();
+    toast('保存失败: ' + (err.error || ''), 'error');
+  }
+}
+
+// ======================================================
+// ---- TAT 周转时间监控模块 ----
+// ======================================================
+
+// 重点检验项目及标准（分钟）
+const TAT_ITEMS = [
+  { name: '血常规',   stdPre: 30, stdIntra: 60  },
+  { name: '生化全套', stdPre: 45, stdIntra: 120 },
+  { name: '凝血四项', stdPre: 30, stdIntra: 90  },
+  { name: '尿常规',   stdPre: 20, stdIntra: 45  },
+  { name: '微生物培养',stdPre:60, stdIntra: 1440},
+  { name: '甲状腺功能',stdPre:45, stdIntra: 120 },
+  { name: '心肌标志物',stdPre:30, stdIntra: 60  },
+  { name: 'PCT',      stdPre: 30, stdIntra: 60  },
+];
+
+let tatRange = 7;
+let tatCharts = {};
+
+// 生成模拟数据
+function genTatData(days) {
+  const data = [];
+  const now = new Date();
+  for (let d = days - 1; d >= 0; d--) {
+    const date = new Date(now);
+    date.setDate(date.getDate() - d);
+    const dateStr = `${date.getMonth()+1}/${date.getDate()}`;
+    TAT_ITEMS.forEach(item => {
+      // 模拟每天每项目 8~30 个标本
+      const count = Math.floor(Math.random() * 22) + 8;
+      for (let i = 0; i < count; i++) {
+        const preBase = item.stdPre * 0.7;
+        const intraBase = item.stdIntra * 0.65;
+        const preVariance = item.stdPre * 0.8;
+        const intraVariance = item.stdIntra * 0.7;
+        const pre = Math.round(preBase + Math.random() * preVariance);
+        const intra = Math.round(intraBase + Math.random() * intraVariance);
+        data.push({ date: dateStr, item: item.name, pre, intra, stdPre: item.stdPre, stdIntra: item.stdIntra });
+      }
+    });
+  }
+  return data;
+}
+
+function computeTatStats(data) {
+  const preVals = data.map(d => d.pre);
+  const intraVals = data.map(d => d.intra);
+  const avgPre = Math.round(preVals.reduce((a, b) => a + b, 0) / preVals.length);
+  const avgIntra = Math.round(intraVals.reduce((a, b) => a + b, 0) / intraVals.length);
+  const exceeded = data.filter(d => d.pre > d.stdPre || d.intra > d.stdIntra).length;
+  const rate = ((data.length - exceeded) / data.length * 100).toFixed(1);
+  return { avgPre, avgIntra, exceeded, rate };
+}
+
+function setTatRange(days, btn) {
+  tatRange = days;
+  document.querySelectorAll('#tat-time-filter .tat-filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderTat(genTatData(days));
+}
+
+let tatInited = false;
+function initTat() {
+  if (!tatInited) { tatInited = true; }
+  // 销毁旧图表避免重复
+  Object.values(tatCharts).forEach(c => { try { c.destroy(); } catch(e){} });
+  tatCharts = {};
+  renderTat(genTatData(tatRange));
+}
+
+function renderTat(data) {
+  const stats = computeTatStats(data);
+
+  // 更新 KPI
+  animCount('tat-kpi-pre', stats.avgPre);
+  animCount('tat-kpi-intra', stats.avgIntra);
+  animCount('tat-kpi-exceed', stats.exceeded);
+  document.getElementById('tat-kpi-rate').innerHTML = `${stats.rate}<span>%</span>`;
+
+  // 趋势曲线
+  renderTrendChart(data);
+  // 饼图
+  renderPieChart(data);
+  // 条形对比
+  renderBarChart();
+  // 超时预警
+  renderAlertTable(data);
+  // 进度条
+  renderProgressBars(data);
+  // 雷达图
+  renderRadarChart(data);
+}
+
+function animCount(id, target) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  let cur = 0;
+  const step = Math.ceil(target / 30);
+  const t = setInterval(() => {
+    cur = Math.min(cur + step, target);
+    el.innerHTML = `${cur}<span>${id.includes('rate') ? '%' : id.includes('exceed') ? '例' : '分钟'}</span>`;
+    if (cur >= target) clearInterval(t);
+  }, 30);
+}
+
+function renderTrendChart(data) {
+  // 按天聚合均值
+  const dateMap = {};
+  data.forEach(d => {
+    if (!dateMap[d.date]) dateMap[d.date] = { pre: [], intra: [] };
+    dateMap[d.date].pre.push(d.pre);
+    dateMap[d.date].intra.push(d.intra);
+  });
+  const labels = Object.keys(dateMap);
+  const preAvg = labels.map(dt => Math.round(dateMap[dt].pre.reduce((a,b)=>a+b,0)/dateMap[dt].pre.length));
+  const intraAvg = labels.map(dt => Math.round(dateMap[dt].intra.reduce((a,b)=>a+b,0)/dateMap[dt].intra.length));
+
+  const ctx = document.getElementById('tat-trend-chart');
+  if (!ctx) return;
+  tatCharts.trend = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        {
+          label: '实验前TAT均值(min)',
+          data: preAvg,
+          borderColor: '#60a5fa',
+          backgroundColor: 'rgba(96,165,250,.12)',
+          borderWidth: 2.5,
+          tension: 0.4,
+          fill: true,
+          pointBackgroundColor: '#60a5fa',
+          pointRadius: 4,
+          pointHoverRadius: 7,
+        },
+        {
+          label: '实验内TAT均值(min)',
+          data: intraAvg,
+          borderColor: '#a78bfa',
+          backgroundColor: 'rgba(167,139,250,.1)',
+          borderWidth: 2.5,
+          tension: 0.4,
+          fill: true,
+          pointBackgroundColor: '#a78bfa',
+          pointRadius: 4,
+          pointHoverRadius: 7,
+        },
+      ],
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { labels: { color: 'rgba(255,255,255,.55)', font: { size: 12 }, boxWidth: 14 } },
+        tooltip: {
+          backgroundColor: 'rgba(15,25,40,.92)',
+          titleColor: '#fff', bodyColor: 'rgba(255,255,255,.7)',
+          borderColor: 'rgba(255,255,255,.1)', borderWidth: 1,
+        },
+      },
+      scales: {
+        x: { grid: { color: 'rgba(255,255,255,.05)' }, ticks: { color: 'rgba(255,255,255,.4)', font: { size: 11 } } },
+        y: { grid: { color: 'rgba(255,255,255,.05)' }, ticks: { color: 'rgba(255,255,255,.4)', font: { size: 11 } } },
+      },
+    },
+  });
+}
+
+function renderPieChart(data) {
+  const ok = data.filter(d => d.pre <= d.stdPre && d.intra <= d.stdIntra).length;
+  const overPre = data.filter(d => d.pre > d.stdPre && d.intra <= d.stdIntra).length;
+  const overIntra = data.filter(d => d.pre <= d.stdPre && d.intra > d.stdIntra).length;
+  const overBoth = data.filter(d => d.pre > d.stdPre && d.intra > d.stdIntra).length;
+
+  const ctx = document.getElementById('tat-pie-chart');
+  if (!ctx) return;
+  tatCharts.pie = new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels: ['全部达标', '实验前超时', '实验内超时', '双项超时'],
+      datasets: [{
+        data: [ok, overPre, overIntra, overBoth],
+        backgroundColor: ['rgba(52,211,153,.8)', 'rgba(251,191,36,.8)', 'rgba(167,139,250,.8)', 'rgba(239,68,68,.8)'],
+        borderColor: ['#34d399', '#fbbf24', '#a78bfa', '#ef4444'],
+        borderWidth: 2,
+        hoverOffset: 8,
+      }],
+    },
+    options: {
+      responsive: true, maintainAspectRatio: true,
+      cutout: '62%',
+      plugins: {
+        legend: {
+          position: 'bottom',
+          labels: { color: 'rgba(255,255,255,.55)', font: { size: 11 }, boxWidth: 12, padding: 10 },
+        },
+        tooltip: {
+          backgroundColor: 'rgba(15,25,40,.92)',
+          titleColor: '#fff', bodyColor: 'rgba(255,255,255,.7)',
+          borderColor: 'rgba(255,255,255,.1)', borderWidth: 1,
+        },
+      },
+    },
+  });
+}
+
+function renderBarChart() {
+  const ctx = document.getElementById('tat-bar-chart');
+  if (!ctx) return;
+  // 模拟各项目平均值
+  const preMeans = TAT_ITEMS.map(it => Math.round(it.stdPre * (0.6 + Math.random() * 0.6)));
+  const intraMeans = TAT_ITEMS.map(it => Math.round(it.stdIntra * (0.55 + Math.random() * 0.55)));
+  tatCharts.bar = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: TAT_ITEMS.map(i => i.name),
+      datasets: [
+        {
+          label: '实验前TAT(min)',
+          data: preMeans,
+          backgroundColor: 'rgba(96,165,250,.7)',
+          borderColor: '#60a5fa',
+          borderWidth: 1.5,
+          borderRadius: 4,
+        },
+        {
+          label: '实验内TAT(min)',
+          data: intraMeans,
+          backgroundColor: 'rgba(167,139,250,.65)',
+          borderColor: '#a78bfa',
+          borderWidth: 1.5,
+          borderRadius: 4,
+        },
+      ],
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { labels: { color: 'rgba(255,255,255,.55)', font: { size: 11 }, boxWidth: 12 } },
+        tooltip: {
+          backgroundColor: 'rgba(15,25,40,.92)',
+          titleColor: '#fff', bodyColor: 'rgba(255,255,255,.7)',
+          borderColor: 'rgba(255,255,255,.1)', borderWidth: 1,
+        },
+      },
+      scales: {
+        x: { grid: { color: 'rgba(255,255,255,.04)' }, ticks: { color: 'rgba(255,255,255,.4)', font: { size: 11 } } },
+        y: { grid: { color: 'rgba(255,255,255,.05)' }, ticks: { color: 'rgba(255,255,255,.4)', font: { size: 11 } } },
+      },
+    },
+  });
+}
+
+function renderAlertTable(data) {
+  // 取超时记录并采样展示最近10条
+  const exceeded = data.filter(d => d.pre > d.stdPre || d.intra > d.stdIntra);
+  const sample = exceeded.slice(0, 10);
+  const tbody = document.getElementById('tat-alert-tbody');
+  const countEl = document.getElementById('tat-alert-count');
+  if (!tbody) return;
+  countEl.textContent = `${exceeded.length}例超时`;
+  const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  if (!sample.length) {
+    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:rgba(255,255,255,.3);padding:24px">暂无超时记录 🎉</td></tr>';
+    return;
+  }
+  tbody.innerHTML = sample.map((d) => {
+    const sampleId = `SMP-${String(Math.floor(Math.random()*90000)+10000)}`;
+    const preOver = d.pre > d.stdPre;
+    const intraOver = d.intra > d.stdIntra;
+    let sev = 'tat-sev-ok';
+    let sevLabel = '正常';
+    if (preOver && intraOver) { sev = 'tat-sev-high'; sevLabel = '双项超时'; }
+    else if (preOver || intraOver) { sev = 'tat-sev-mid'; sevLabel = preOver ? '实验前超时' : '实验内超时'; }
+    return '<tr>'
+      + `<td style="font-family:monospace;font-size:11px;color:#60a5fa">${sampleId}</td>`
+      + `<td>${d.item}</td>`
+      + `<td style="color:${preOver ? '#fbbf24' : 'rgba(255,255,255,.6)'}">${d.pre} <span style="color:rgba(255,255,255,.25);font-size:10px">/ ${d.stdPre}</span></td>`
+      + `<td style="color:${intraOver ? '#f87171' : 'rgba(255,255,255,.6)'}">${d.intra} <span style="color:rgba(255,255,255,.25);font-size:10px">/ ${d.stdIntra}</span></td>`
+      + `<td><span class="tat-severity ${sev}">${sevLabel}</span></td>`
+      + '</tr>';
+  }).join('');
+}
+
+function renderProgressBars(data) {
+  const container = document.getElementById('tat-bars-pre');
+  if (!container) return;
+  // 每个项目计算达标率
+  container.innerHTML = TAT_ITEMS.map(item => {
+    const itemData = data.filter(d => d.item === item.name);
+    if (!itemData.length) return '';
+    const okCount = itemData.filter(d => d.pre <= item.stdPre).length;
+    const rate = Math.round(okCount / itemData.length * 100);
+    let fillColor = 'linear-gradient(90deg,#34d399,#10b981)';
+    if (rate < 80) fillColor = 'linear-gradient(90deg,#fbbf24,#f59e0b)';
+    if (rate < 60) fillColor = 'linear-gradient(90deg,#f87171,#ef4444)';
+    return `<div class="tat-bar-wrap"><div class="tat-bar-label">${item.name}</div><div class="tat-bar-track"><div class="tat-bar-fill" style="width:${rate}%;background:${fillColor}"></div></div><div class="tat-bar-val">${rate}%</div></div>`;
+  }).join('');
+}
+
+function renderRadarChart(data) {
+  const ctx = document.getElementById('tat-radar-chart');
+  if (!ctx) return;
+  // 按项目计算实验前和实验内的达标率用于雷达
+  const preRates = TAT_ITEMS.map(item => {
+    const d = data.filter(r => r.item === item.name);
+    if (!d.length) return 0;
+    return Math.round(d.filter(r => r.pre <= item.stdPre).length / d.length * 100);
+  });
+  const intraRates = TAT_ITEMS.map(item => {
+    const d = data.filter(r => r.item === item.name);
+    if (!d.length) return 0;
+    return Math.round(d.filter(r => r.intra <= item.stdIntra).length / d.length * 100);
+  });
+  tatCharts.radar = new Chart(ctx, {
+    type: 'radar',
+    data: {
+      labels: TAT_ITEMS.map(i => i.name),
+      datasets: [
+        {
+          label: '实验前TAT达标率',
+          data: preRates,
+          borderColor: '#60a5fa',
+          backgroundColor: 'rgba(96,165,250,.18)',
+          borderWidth: 2,
+          pointBackgroundColor: '#60a5fa',
+          pointRadius: 4,
+        },
+        {
+          label: '实验内TAT达标率',
+          data: intraRates,
+          borderColor: '#a78bfa',
+          backgroundColor: 'rgba(167,139,250,.14)',
+          borderWidth: 2,
+          pointBackgroundColor: '#a78bfa',
+          pointRadius: 4,
+        },
+      ],
+    },
+    options: {
+      responsive: true, maintainAspectRatio: true,
+      plugins: {
+        legend: {
+          position: 'bottom',
+          labels: { color: 'rgba(255,255,255,.55)', font: { size: 11 }, boxWidth: 12, padding: 12 },
+        },
+        tooltip: {
+          backgroundColor: 'rgba(15,25,40,.92)',
+          titleColor: '#fff', bodyColor: 'rgba(255,255,255,.7)',
+          borderColor: 'rgba(255,255,255,.1)', borderWidth: 1,
+          callbacks: { label: ctx => ` ${ctx.dataset.label}: ${ctx.raw}%` },
+        },
+      },
+      scales: {
+        r: {
+          min: 0, max: 100,
+          grid: { color: 'rgba(255,255,255,.08)' },
+          angleLines: { color: 'rgba(255,255,255,.08)' },
+          pointLabels: { color: 'rgba(255,255,255,.5)', font: { size: 11 } },
+          ticks: {
+            color: 'rgba(255,255,255,.25)', backdropColor: 'transparent',
+            stepSize: 25, font: { size: 9 },
+          },
+        },
+      },
+    },
+  });
+}
+
+// ---- Init ----
+refreshDashboard();
+
+  
+  // ─── 离心机保养记录模块 ──────────────────────────────────────────────────
+  let _lixinjiSearchTimer = null;
+
+  function loadLixinji(q) {
+    q = q || document.getElementById('lixinji-search').value || '';
+    fetch('/api/lixinji?q=' + encodeURIComponent(q))
+      .then(function(r){ return r.json(); })
+      .then(function(rows){ renderLixinji(rows); })
+      .catch(function(e){ console.error(e); });
+  }
+
+  function searchLixinji() {
+    clearTimeout(_lixinjiSearchTimer);
+    _lixinjiSearchTimer = setTimeout(function(){ loadLixinji(); }, 300);
+  }
+
+  function renderLixinji(rows) {
+    var tbody = document.getElementById('lixinji-tbody');
+    if (!rows || rows.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="12"><div class="empty-state"><div class="empty-icon">🔧</div><p>暂无记录</p></div></td></tr>';
+      return;
+    }
+    tbody.innerHTML = rows.map(function(r) {
+      var statusBadge = r.zhuang_tai == 1
+        ? '<span class="badge badge-success">正常</span>'
+        : r.zhuang_tai == 0
+          ? '<span class="badge badge-danger">异常</span>'
+          : '<span class="badge badge-gray">-</span>';
+      return '<tr>'
+        + '<td>' + r.id + '</td>'
+        + '<td>' + (r.zu_bie || '-') + '</td>'
+        + '<td>' + (r.yi_qi_ming_cheng || '-') + '</td>'
+        + '<td>' + (r.yi_qi_bian_hao || '-') + '</td>'
+        + '<td>' + (r.ri_qi != null ? r.ri_qi : '-') + '</td>'
+        + '<td>' + (r.ri_wei_hu || '-') + '</td>'
+        + '<td>' + (r.zhou_wei_hu || '-') + '</td>'
+        + '<td>' + (r.yue_wei_hu || '-') + '</td>'
+        + '<td>' + (r.zhi_xing_ren || '-') + '</td>'
+        + '<td>' + (r.sheng_xiao_ri_qi ? r.sheng_xiao_ri_qi.slice(0,10) : '-') + '</td>'
+        + '<td>' + statusBadge + '</td>'
+        + '<td><button class="btn btn-sm btn-outline" onclick="editLixinji(' + r.id + ')">编辑</button>'
+        + ' <button class="btn btn-sm btn-danger" onclick="deleteLixinji(' + r.id + ')">删除</button></td>'
+        + '</tr>';
+    }).join('');
+  }
+
+  function openLixinjiModal(row) {
+    document.getElementById('modal-lixinji-title').textContent = row ? '编辑离心机保养记录' : '新增离心机保养记录';
+    document.getElementById('lixinji-edit-id').value = row ? row.id : '';
+    var fields = ['yi_yuan_ming_cheng','yi_yuan_di_zhi','wen_jian_bian_hao','ban_ben_hao','xiu_ding_hao','ye_ma','sheng_xiao_ri_qi','zu_bie','yi_qi_ming_cheng','yi_qi_bian_hao','ri_qi','ri_wei_hu','zhou_wei_hu','yue_wei_hu','zhi_xing_ren','zhuang_tai'];
+    fields.forEach(function(f) {
+      var el = document.getElementById('lx-' + f);
+      if (!el) return;
+      var val = row ? row[f] : '';
+      if (val === null || val === undefined) val = '';
+      if (f === 'sheng_xiao_ri_qi' && val) val = String(val).slice(0,10);
+      el.value = val;
+    });
+    document.getElementById('modal-lixinji').style.display = 'flex';
+  }
+
+  function closeLixinjiModal() {
+    document.getElementById('modal-lixinji').style.display = 'none';
+  }
+
+  function editLixinji(id) {
+    fetch('/api/lixinji')
+      .then(function(r){ return r.json(); })
+      .then(function(rows) {
+        var row = rows.find(function(r){ return r.id === id; });
+        if (row) openLixinjiModal(row);
+      });
+  }
+
+  function submitLixinji() {
+    var id = document.getElementById('lixinji-edit-id').value;
+    var body = {};
+    var fields = ['yi_yuan_ming_cheng','yi_yuan_di_zhi','wen_jian_bian_hao','ban_ben_hao','xiu_ding_hao','ye_ma','sheng_xiao_ri_qi','zu_bie','yi_qi_ming_cheng','yi_qi_bian_hao','ri_qi','ri_wei_hu','zhou_wei_hu','yue_wei_hu','zhi_xing_ren','zhuang_tai'];
+    fields.forEach(function(f) {
+      var el = document.getElementById('lxf-' + f);
+      body[f] = el ? el.value : '';
+    });
+    var url = id ? '/api/lixinji/' + id : '/api/lixinji';
+    var method = id ? 'PUT' : 'POST';
+    fetch(url, { method: method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+      .then(function(r){
+        if (!r.ok) return r.json().then(function(d){ throw new Error(d.error || '保存失败'); });
+        return r.json();
+      })
+      .then(function() {
+        closeLixinjiModal();
+        loadLixinji();
+        showToast(id ? '记录已更新' : '记录已新增');
+      })
+      .catch(function(e){ alert('保存失败：' + e.message); });
+  }
+
+  function deleteLixinji(id) {
+    if (!confirm('确认删除这条离心机保养记录？')) return;
+    fetch('/api/lixinji/' + id, { method: 'DELETE' })
+      .then(function(r){ return r.json(); })
+      .then(function() { loadLixinji(); showToast('记录已删除'); })
+      .catch(function(e){ alert('删除失败：' + e.message); });
+  }
+
+  // ═══════════════════════════════════════════════════════
+  //  流式细胞不合格标本记录
+  // ═══════════════════════════════════════════════════════
+  var _liushiSearchTimer;
+  var LIUSHI_FIELDS = ['zu_bie','ban_ben_hao','xiu_ding_hao','wen_jian_bian_hao','ji_lu_ye_ma','ri_qi','shi_jian','ke_bie','xing_ming','bing_an_hao','jian_yan_xiang_mu','biao_ben_biao_shi','biao_ben_lei_xing','biao_ben_shuo_ming','chu_li_guo_cheng','lian_xi_ren','yi_sheng_yi_jian','shou_xie_bei_zhu','shou_xie_ri_qi','shou_xie_shi_jian','yi_yuan_ming_cheng','yi_yuan_di_zhi','ji_lu_ren','shen_he_ren','zhuang_tai'];
+
+  function loadLiushi(q) {
+    q = q || '';
+    fetch('/api/liushi?q=' + encodeURIComponent(q))
+      .then(function(r){ return r.json(); })
+      .then(function(d){ renderLiushi(d); })
+      .catch(function(e){ alert('加载失败：' + e.message); });
+  }
+
+  function searchLiushi() {
+    clearTimeout(_liushiSearchTimer);
+    var q = document.getElementById('liushi-search').value;
+    _liushiSearchTimer = setTimeout(function(){ loadLiushi(q); }, 300);
+  }
+
+  function liushiDateFmt(v) {
+    if (!v) return '-';
+    var d = new Date(v);
+    if (isNaN(d.getTime())) return '-';
+    return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+  }
+
+  function renderLiushi(rows) {
+    var tbody = document.getElementById('liushi-tbody');
+    var empty = document.getElementById('liushi-empty');
+    if (!rows || rows.length === 0) {
+      tbody.innerHTML = '';
+      empty.style.display = '';
+      return;
+    }
+    empty.style.display = 'none';
+    tbody.innerHTML = rows.map(function(r) {
+      return '<tr>' +
+        '<td>' + r.id + '</td>' +
+        '<td>' + liushiDateFmt(r.ri_qi) + '</td>' +
+        '<td>' + (r.ke_bie || '-') + '</td>' +
+        '<td>' + (r.xing_ming || '-') + '</td>' +
+        '<td>' + (r.bing_an_hao || '-') + '</td>' +
+        '<td style="max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="' + (r.jian_yan_xiang_mu||'') + '">' + (r.jian_yan_xiang_mu || '-') + '</td>' +
+        '<td>' + (r.biao_ben_lei_xing || '-') + '</td>' +
+        '<td style="max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="' + (r.biao_ben_shuo_ming||'') + '">' + (r.biao_ben_shuo_ming || '-') + '</td>' +
+        '<td>' + (r.ji_lu_ren || '-') + '</td>' +
+        '<td>' + (r.zhuang_tai === 1 ? '<span class="badge badge-success">正常</span>' : '<span class="badge badge-danger">异常</span>') + '</td>' +
+        '<td><div class="td-actions">' +
+          '<button class="btn btn-sm btn-outline" onclick="editLiushi(' + r.id + ')">编辑</button>' +
+          '<button class="btn btn-sm btn-danger" onclick="deleteLiushi(' + r.id + ')">删除</button>' +
+        '</div></td>' +
+      '</tr>';
+    }).join('');
+  }
+
+  function openLiushiModal(row) {
+    document.getElementById('liushi-edit-id').value = row ? row.id : '';
+    LIUSHI_FIELDS.forEach(function(f) {
+      var el = document.getElementById('ls-' + f);
+      if (!el) return;
+      if (f === 'shi_jian') {
+        el.value = row && row[f] ? new Date(row[f]).toISOString().slice(0,16) : '';
+      } else {
+        el.value = row ? (row[f] != null ? row[f] : '') : '';
+      }
+    });
+    document.getElementById('modal-liushi-title').textContent = row ? '编辑流式细胞不合格标本记录' : '新增流式细胞不合格标本记录';
+    document.getElementById('modal-liushi').style.display = 'flex';
+  }
+
+  function closeLiushiModal() {
+    document.getElementById('modal-liushi').style.display = 'none';
+  }
+
+  function editLiushi(id) {
+    fetch('/api/liushi').then(function(r){ return r.json(); })
+      .then(function(d) {
+        var row = d.find(function(r){ return r.id === id; });
+        if (row) openLiushiModal(row);
+      });
+  }
+
+  function submitLiushi() {
+    var id = document.getElementById('liushi-edit-id').value;
+    var body = {};
+    // 新增表单用 lsf- 前缀，编辑 modal 用 ls- 前缀
+    var prefix = id ? 'ls-' : 'lsf-';
+    LIUSHI_FIELDS.forEach(function(f) {
+      var el = document.getElementById(prefix + f);
+      if (el) body[f] = el.value;
+      // 如果 lsf- 没找到（modal方式），也尝试 ls-
+      if (!el && prefix === 'lsf-') {
+        el = document.getElementById('ls-' + f);
+        if (el) body[f] = el.value;
+      }
+    });
+    var method = id ? 'PUT' : 'POST';
+    var url = id ? '/api/liushi/' + id : '/api/liushi';
+    fetch(url, {
+      method: method,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+    .then(function(r){
+      if (!r.ok) return r.json().then(function(d){ throw new Error(d.error || '保存失败'); });
+      return r.json();
+    })
+    .then(function() {
+      closeLiushiModal();
+      // 清空新增表单
+      if (!id) {
+        LIUSHI_FIELDS.forEach(function(f) {
+          var el = document.getElementById('lsf-' + f);
+          if (el) el.value = '';
+        });
+      }
+      loadLiushi();
+      showToast(id ? '记录已更新' : '记录已新增');
+    })
+    .catch(function(e){ alert('保存失败：' + e.message); });
+  }
+
+  function deleteLiushi(id) {
+    if (!confirm('确认删除这条流式细胞不合格标本记录？')) return;
+    fetch('/api/liushi/' + id, { method: 'DELETE' })
+      .then(function(r){ return r.json(); })
+      .then(function() { loadLiushi(); showToast('记录已删除'); })
+      .catch(function(e){ alert('删除失败：' + e.message); });
+  }
+
+  // ═══════════════════════════════════════════════════════
+  //  设备维护登记表
+  // ═══════════════════════════════════════════════════════
+  var _shebeiSearchTimer;
+  var SHEBEI_FIELDS = ['yi_yuan_ming_cheng','yi_yuan_di_zhi','biao_ge_bian_hao','ban_ben_hao','xiu_ding_hao','ye_ma','sheng_xiao_ri_qi','zu_bie','yi_qi_ming_cheng','yi_qi_bian_hao','wei_hu_ri_qi','ri_wei_hu_zhi_xing_qing_kuang','ri_wei_hu_zhi_xing_ren','zhou_wei_hu_zhi_xing_qing_kuang','zhou_wei_hu_zhi_xing_ren','yue_wei_hu_zhi_xing_qing_kuang','yue_wei_hu_zhi_xing_ren','bei_zhu','chuang_jian_ri_qi','zhuang_tai'];
+
+  function loadShebei(q) {
+    q = q || '';
+    fetch('/api/shebei?q=' + encodeURIComponent(q))
+      .then(function(r){ return r.json(); })
+      .then(function(d){ renderShebei(d); })
+      .catch(function(e){ alert('加载失败：' + e.message); });
+  }
+
+  function searchShebei() {
+    clearTimeout(_shebeiSearchTimer);
+    var q = document.getElementById('shebei-search').value;
+    _shebeiSearchTimer = setTimeout(function(){ loadShebei(q); }, 300);
+  }
+
+  function shebeiDateFmt(v) {
+    if (!v) return '-';
+    var d = new Date(v);
+    if (isNaN(d.getTime())) return '-';
+    return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+  }
+
+  function renderShebei(rows) {
+    var tbody = document.getElementById('shebei-tbody');
+    var empty = document.getElementById('shebei-empty');
+    if (!rows || rows.length === 0) {
+      tbody.innerHTML = '';
+      empty.style.display = '';
+      return;
+    }
+    empty.style.display = 'none';
+    tbody.innerHTML = rows.map(function(r) {
+      return '<tr>' +
+        '<td>' + r.id + '</td>' +
+        '<td>' + shebeiDateFmt(r.sheng_xiao_ri_qi) + '</td>' +
+        '<td>' + (r.zu_bie || '-') + '</td>' +
+        '<td>' + (r.yi_qi_ming_cheng || '-') + '</td>' +
+        '<td>' + (r.yi_qi_bian_hao || '-') + '</td>' +
+        '<td>' + shebeiDateFmt(r.wei_hu_ri_qi) + '</td>' +
+        '<td>' + (r.ri_wei_hu_zhi_xing_qing_kuang || '-') + '</td>' +
+        '<td>' + (r.zhou_wei_hu_zhi_xing_qing_kuang || '-') + '</td>' +
+        '<td>' + (r.yue_wei_hu_zhi_xing_qing_kuang || '-') + '</td>' +
+        '<td>' + (r.zhuang_tai === 1 ? '<span class="badge badge-success">正常</span>' : '<span class="badge badge-danger">异常</span>') + '</td>' +
+        '<td><div class="td-actions">' +
+          '<button class="btn btn-sm btn-outline" onclick="editShebei(' + r.id + ')">编辑</button>' +
+          '<button class="btn btn-sm btn-danger" onclick="deleteShebei(' + r.id + ')">删除</button>' +
+        '</div></td>' +
+      '</tr>';
+    }).join('');
+  }
+
+  function openShebeiModal(row) {
+    document.getElementById('shebei-edit-id').value = row ? row.id : '';
+    SHEBEI_FIELDS.forEach(function(f) {
+      var el = document.getElementById('sb-' + f);
+      if (!el) return;
+      if (f === 'chuang_jian_ri_qi') {
+        el.value = row && row[f] ? new Date(row[f]).toISOString().slice(0,16) : '';
+      } else {
+        el.value = row ? (row[f] != null ? row[f] : '') : '';
+      }
+    });
+    document.getElementById('modal-shebei-title').textContent = row ? '编辑设备维护登记' : '新增设备维护登记';
+    document.getElementById('modal-shebei').style.display = 'flex';
+  }
+
+  function closeShebeiModal() {
+    document.getElementById('modal-shebei').style.display = 'none';
+  }
+
+  function editShebei(id) {
+    fetch('/api/shebei').then(function(r){ return r.json(); })
+      .then(function(d) {
+        var row = d.find(function(r){ return r.id === id; });
+        if (row) openShebeiModal(row);
+      });
+  }
+
+  function submitShebei() {
+    var id = document.getElementById('shebei-edit-id').value;
+    var body = {};
+    var prefix = id ? 'sb-' : 'sbf-';
+    SHEBEI_FIELDS.forEach(function(f) {
+      var el = document.getElementById(prefix + f);
+      if (el) body[f] = el.value;
+      if (!el && prefix === 'sbf-') {
+        el = document.getElementById('sb-' + f);
+        if (el) body[f] = el.value;
+      }
+    });
+    var method = id ? 'PUT' : 'POST';
+    var url = id ? '/api/shebei/' + id : '/api/shebei';
+    fetch(url, {
+      method: method,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+    .then(function(r){
+      if (!r.ok) return r.json().then(function(d){ throw new Error(d.error || '保存失败'); });
+      return r.json();
+    })
+    .then(function() {
+      closeShebeiModal();
+      if (!id) {
+        SHEBEI_FIELDS.forEach(function(f) {
+          var el = document.getElementById('sbf-' + f);
+          if (el) el.value = '';
+        });
+      }
+      loadShebei();
+      showToast(id ? '记录已更新' : '记录已新增');
+    })
+    .catch(function(e){ alert('保存失败：' + e.message); });
+  }
+
+  function deleteShebei(id) {
+    if (!confirm('确认删除这条设备维护登记记录？')) return;
+    fetch('/api/shebei/' + id, { method: 'DELETE' })
+      .then(function(r){ return r.json(); })
+      .then(function() { loadShebei(); showToast('记录已删除'); })
+      .catch(function(e){ alert('删除失败：' + e.message); });
+  }
+
+</script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+{
+  "admin": {
+    "password": "$2b$10$A2c9vo9YXNvd6J2eJ3Tx9uT2qcHgkY72mVRKulDnQGQ1ACi.XSzLm",
+    "displayName": "管理员",
+    "role": "admin"
+  }
+}
